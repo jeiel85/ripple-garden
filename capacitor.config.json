@@ -1,0 +1,8 @@
+{
+  "appId": "com.jeiel85.ripplegarden",
+  "appName": "리플 가든",
+  "webDir": "dist",
+  "loggingBehavior": "debug",
+  "android": { "backgroundColor": "#06191a" },
+  "plugins": { "SystemBars": { "hidden": true, "initialViewportFitValueHint": "cover" } }
+}

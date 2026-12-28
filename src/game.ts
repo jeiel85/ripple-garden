@@ -2,11 +2,11 @@ import { Sound } from './audio/sound.ts';
 import { ko, n, name, nth, setLang, t } from './i18n.ts';
 import { perks, type PieceId } from './meta/garden.ts';
 import { GATES, REROLL_PEARLS, REVIVE_PEARLS, Store, type Settled } from './meta/save.ts';
-import { PEARLS, PRODUCTS, adverts, buzz, native, shell, shop } from './platform/native.ts';
+import { PEARLS, PRODUCTS, adverts, buzz, earns, native, shell, shop } from './platform/native.ts';
 import { CARD_BY, type CardId } from './sim/cards.ts';
 import { KOI, KOI_BY } from './sim/koi.ts';
 import { SPAN, STAGE, fallZ } from './sim/river.ts';
-import { CHARGES, DT, FALL_AT, Run, type Ev } from './sim/run.ts';
+import { CHARGES, DT, FALL_AT, GATE_NEED, GATE_PAY, Run, type Ev } from './sim/run.ts';
 import { Hud } from './ui/hud.ts';
 import { LOGO, button, count, h, icon, koiImg, money } from './ui/kit.ts';
 import { Pages, jobText, type PageId } from './ui/pages.ts';
@@ -60,8 +60,8 @@ export class Game {
     const s = this.store.s, old = this.title, found = this.store.found(), step = (d: number): void => { s.gate = Math.max(1, Math.min(s.gateMax, s.gate + d)); this.store.write(); this.sound.play('tap'); this.drawTitle(); }, tab = (id: PageId, dot = false): HTMLElement => button(`tab${dot ? '.dot' : ''}`, [icon(id), t(id as 'garden')], () => this.pages.show(id)), take = (x2: boolean): void => { const c = this.store.gather(Date.now(), x2); this.sound.play('coins'); this.toast(`+${n(c)}`); this.drawTitle(); };
     const el = h('div.title', null, h('div.top', null, money('coin', n(s.coins)), money('pearl', n(s.pearls)), h('span.sp'), button('g', icon('gear'), () => this.pages.show('settings'), { 'aria-label': t('settings') })), h('div.name', { html: LOGO(!ko()) }), h('div.low', null,
       found >= 20 ? h('div.found', null, t('found'), money('coin', n(found)), this.canBonus() ? button('buy.gold', [icon(s.noAds ? 'check' : 'ad'), t('twice')], async () => { if (await this.bonus()) take(true); }) : null, button('buy', t('gather'), () => take(false))) : null,
-      s.runs > 0 ? h('div.gate', null, button('g', icon('left'), () => step(-1), { disabled: s.gate <= 1, 'aria-label': 'gate -' }), h('div.mid', null, h('b', null, t('gate', s.gate)), h('small', null, s.gate > 1 ? t('gateDo', (s.gate - 1) * 10, (s.gate - 1) * 25) : s.wins ? t('gate1') : t('gate1')), s.gate === s.gateMax && s.gate < GATES && s.gate > 1 ? h('small', { style: 'display:block' }, t('gateNext', s.gate + 1)) : null), button('g', icon(s.gate < s.gateMax || s.gate >= GATES ? 'right' : 'lock'), () => step(1), { disabled: s.gate >= s.gateMax, 'aria-label': 'gate +' })) : null,
-      button('cta', t('go'), () => this.go()), h('div.tabs', null, tab('garden', s.runs > 0 && this.store.canBuild()), tab('koi'), tab('jobs'), shop.offers.length || s.noAds ? tab('shop') : null)));
+      s.runs > 0 ? h('div.gate', null, button('g', icon('left'), () => step(-1), { disabled: s.gate <= 1, 'aria-label': 'gate -' }), h('div.mid', null, h('b', null, t('gate', s.gate)), h('small', null, s.gate > 1 ? t('gateDo', Math.round((s.gate - 1) * GATE_NEED * 100), Math.round((s.gate - 1) * GATE_PAY * 100)) : t('gate1')), s.gate === s.gateMax && s.gate < GATES && s.gate > 1 ? h('small', { style: 'display:block' }, t('gateNext', s.gate + 1)) : null), button('g', icon(s.gate < s.gateMax || s.gate >= GATES ? 'right' : 'lock'), () => step(1), { disabled: s.gate >= s.gateMax, 'aria-label': 'gate +' })) : null,
+      button('cta', t('go'), () => this.go()), h('div.tabs', null, tab('garden', s.runs > 0 && this.store.canBuild()), tab('koi'), tab('jobs'), earns ? tab('shop') : null)));
     if (old) { el.style.animation = 'none'; const ring = el.querySelector('.ring path') as SVGElement | null; if (ring) ring.style.cssText = 'animation:none;stroke-dashoffset:0'; old.replaceWith(el); } else this.ui.append(el); this.title = el;
   }
 
@@ -126,8 +126,8 @@ export class Game {
     this.over = h('div.sheet', { role: 'dialog' }, h('h3', null, t('pick'), h('small', null, `${nth(r.stage + 1)} · ${name(STAGE[r.stage + 1])}`)), h('div.cards', null, r.offer.map((id) => { const c = CARD_BY.get(id)!, lv = r.lv(id); return button('pickc', [icon(id), h('b', null, name(c)), h('small', null, name(c.what(lv + 1))), h('span.lv', null, Array.from({ length: c.max }, (_, i) => h(`i${i <= lv ? '.on' : ''}`)))], () => pick(id)); })), h('div.alt', null, this.canBonus() ? button('buy.ghost', [icon(this.store.s.noAds ? 'check' : 'ad'), t('reroll')], async () => { if (await this.bonus()) { r.reroll(); this.drain(); } }) : null, button('buy.ghost', [t('reroll'), money('pearl', REROLL_PEARLS)], () => { if (this.store.spendPearls(REROLL_PEARLS)) { r.reroll(); this.drain(); } else { this.sound.play('deny'); this.toast(t('noPearl')); } }))); this.ui.append(this.over);
   }
   private gone(r: Run): void {
-    if (r.revived || r.falls === 0 && r.most < 14 && this.lesson === false && !this.canBonus() && this.store.s.pearls < REVIVE_PEARLS) { void this.finish(r); return; } this.over?.remove(); this.sheetFor = 'lost'; this.sound.muffle(0.7); const back = Math.max(8, Math.round(r.most * 0.4)), again = (): void => { this.closeSheet(); r.revive(); this.stage.school.clear(); this.sound.play('named'); this.endIn = 0; this.drain(); };
-    this.over = h('div.sheet', { role: 'dialog' }, h('h3', null, t(r.cause === 'fall' ? 'lostFall' : 'lost')), this.canBonus() ? button('cta', [t('revive', n(back)), h('small', null, this.store.s.noAds ? t('free') : t('viaAd'))], async () => { if (await this.bonus()) again(); }) : null, h('div.alt', null, button('buy.ghost', [t('revive', n(back)), money('pearl', REVIVE_PEARLS)], () => { if (this.store.spendPearls(REVIVE_PEARLS)) again(); else { this.sound.play('deny'); this.toast(t('noPearl')); } })), button('buy.flat', [`${t('giveUp')} `, money('coin', n(r.payout().total))], () => { this.closeSheet(); void this.finish(r); })); this.ui.append(this.over);
+    if (r.revived) { void this.finish(r); return; } this.over?.remove(); this.sheetFor = 'lost'; this.sound.muffle(0.7); const back = Math.max(8, Math.round(r.most * 0.4)), again = (): void => { this.closeSheet(); r.revive(); this.stage.school.clear(); this.sound.play('named'); this.endIn = 0; this.drain(); };
+    this.over = h('div.sheet', { role: 'dialog' }, h('h3', null, t(r.cause === 'fall' ? 'lostFall' : 'lost')), !earns ? button('cta', t('revive', n(back)), again) : this.canBonus() ? button('cta', [t('revive', n(back)), h('small', null, this.store.s.noAds ? t('free') : t('viaAd'))], async () => { if (await this.bonus()) again(); }) : null, h('div.alt', null, !earns ? null : button('buy.ghost', [t('revive', n(back)), money('pearl', REVIVE_PEARLS)], () => { if (this.store.spendPearls(REVIVE_PEARLS)) again(); else { this.sound.play('deny'); this.toast(t('noPearl')); } })), button('buy.flat', [`${t('giveUp')} `, money('coin', n(r.payout().total))], () => { this.closeSheet(); void this.finish(r); })); this.ui.append(this.over);
   }
 
   // ---- the end of a run -----------------------------------------------------------------------

@@ -22,6 +22,8 @@ export type Ev =
 
 const FLOOR = [5, 10, 15, 21, 27, 32], FRAC = [0.14, 0.2, 0.24, 0.26, 0.28, 0.29], SPEED = [2.55, 2.75, 3.0, 3.15, 3.3, 3.6];
 const NEED = [14, 28, 44, 62, 80, 100];
+/** Each gate asks for this much more at every fall, and pays this much more. */
+export const GATE_NEED = 0.07, GATE_PAY = 0.25;
 const hash = (n: number): number => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
 
 /** One run up the river. Pure rules: no picture, no sound, no clock of its own. */
@@ -43,7 +45,7 @@ export class Run {
   lv(c: CardId): number { return this.cards.get(c) ?? 0; }
   private enter(stage: number): void {
     this.stage = stage; this.phase = 'swim'; this.pt = 0; this.charge = Math.min(CHARGES - 1, this.perk.charge + this.lv('spring')); this.wards = this.lv('ward') + this.perk.ward;
-    const names: number[] = [], luck = 0.6 + this.perk.named + this.lv('name') * 0.3 + (this.gate - 1) * 0.02, pool = KOI.map((_, i) => i).filter((i) => KOI[i].from <= stage + Math.floor((this.gate - 1) / 2)); if (this.rng.next() < luck || (this.first && stage === 0)) for (let i = 0; i < 3; i++) names.push(this.rng.weighted(pool, (i) => [0, 8, 4, 2, 1][KOI[i].rank]));
+    const names: number[] = [], luck = 0.78 + this.perk.named + this.lv('name') * 0.3 + (this.gate - 1) * 0.02, pool = KOI.map((_, i) => i).filter((i) => KOI[i].from <= stage + Math.floor((this.gate - 1) / 2)); if (this.rng.next() < luck || (this.first && stage === 0)) for (let i = 0; i < 3; i++) names.push(this.rng.weighted(pool, (i) => [0, 8, 4, 2, 1][KOI[i].rank]));
     const r = lay(this.rng, stage, this.gate, this.ids, names, this.first); this.shoals = r.shoals; this.buds = r.buds; this.rocks = r.rocks; this.foes = r.foes; this.events.push({ t: 'stage', stage });
   }
 
@@ -72,7 +74,7 @@ export class Run {
   }
   private pay(n: number, x: number, z: number): void { this.coins += n * (1 + this.lv('gild') * 0.35); this.events.push({ t: 'coin', n: Math.round(n), x, z }); }
   /** How many fish the coming fall asks for. */
-  need(stage = this.stage): number { return Math.round(NEED[stage] * (1 + (this.gate - 1) * 0.1)); }
+  need(stage = this.stage): number { return Math.round(NEED[stage] * (1 + (this.gate - 1) * GATE_NEED)); }
   /** The part of the school that will clear the fall, with `charge` rings drawn under it. */
   lift(charge = this.charge): number { return Math.max(0.04, Math.min(1, ((this.n * (0.7 + 0.15 * charge)) / this.need()) ** 1.5)); }
   /** The most fish one hit may take. */
@@ -93,7 +95,7 @@ export class Run {
     this.time += DT; this.pt += DT; this.safe = Math.max(0, this.safe - DT);
     if (this.phase === 'card' || this.phase === 'won' || this.phase === 'lost') return;
     if (this.phase === 'dragon') { this.fly(); return; }
-    if (this.phase === 'swim') { const end = fallZ(this.stage) - FALL_AT, v = SPEED[this.stage] * (1 + (this.gate - 1) * 0.025) * (1 - this.lv('calm') * 0.1) * (this.first && this.stage === 0 ? 0.86 : 1); this.cam = Math.min(end, this.cam + v * DT * Math.min(1, 0.35 + this.pt * 0.6)); if (this.cam >= end) { this.phase = 'pool'; this.pt = 0; this.poolT = 0; this.events.push({ t: 'pool', stage: this.stage }); } }
+    if (this.phase === 'swim') { const end = fallZ(this.stage) - FALL_AT, v = SPEED[this.stage] * (1 + (this.gate - 1) * 0.016) * (1 - this.lv('calm') * 0.1) * (this.first && this.stage === 0 ? 0.86 : 1); this.cam = Math.min(end, this.cam + v * DT * Math.min(1, 0.35 + this.pt * 0.6)); if (this.cam >= end) { this.phase = 'pool'; this.pt = 0; this.poolT = 0; this.events.push({ t: 'pool', stage: this.stage }); } }
     this.swim(); if (this.phase === 'leap') { this.leaping(); return; }
     this.chainT -= DT; if (this.chainT <= 0) this.chain = 0; this.ringT -= DT; this.chargeT -= DT;
     if (this.lv('spawn') && (this.spawnT -= DT) <= 0) { this.spawnT = 6; const s = this.trail(this.long() * 0.6); this.join(Math.max(1, Math.round(this.n * 0.03 * this.lv('spawn'))), s.x, s.z, false); }
@@ -215,7 +217,7 @@ export class Run {
   private top(): void {
     this.falls++; this.leapt += this.leapMade; const F = fallZ(this.stage); if (this.charge >= CHARGES) this.join(Math.max(2, Math.round(this.n * 0.08)), this.lead.x, F + 1, true); this.pay(this.leapMade * (0.35 + this.stage * 0.2), this.lead.x, F + 2);
     for (const f of this.fish) if (f.named) { this.kept.push(f.look); f.named = false; } this.events.push({ t: 'top', stage: this.stage, made: this.leapMade, of: this.leapList.length });
-    if (this.stage === STAGES - 1 && this.leapMade < this.need() * 0.3) { this.cause = 'fall'; this.phase = 'lost'; this.pt = 0; this.events.push({ t: 'lost' }); return; }
+    if (this.stage === STAGES - 1 && this.leapMade < this.need() * 0.18) { this.cause = 'fall'; this.phase = 'lost'; this.pt = 0; this.events.push({ t: 'lost' }); return; }
     if (this.stage === STAGES - 1) { this.phase = 'dragon'; this.pt = 0; this.dragonT = 12 + this.perk.dragon; this.cam = F + 0.5; this.stars = []; let i = 0; for (let z = F + 9; z < F + 140; z += 2.1) { const w = Math.floor(z / 14) % 3, u = w === 0 ? Math.sin(z * 0.42) * 3.2 : w === 1 ? Math.sin(z * 0.9) * 1.6 + 1.6 : -Math.sin(z * 0.6) * 3; this.stars.push({ x: u, z, i: i++ }); if (w === 1) this.stars.push({ x: -u, z, i: i++ }); } this.events.push({ t: 'dragon' }); return; }
     this.phase = 'card'; this.pt = 0; this.deal();
   }
@@ -235,5 +237,5 @@ export class Run {
   /** Brings back part of a lost school, once a run. */
   revive(): void { if (this.phase !== 'lost' || this.revived) return; this.revived = true; const back = Math.max(8, Math.round(this.most * 0.4)); for (let i = 0; i < back; i++) this.fish.push(this.make(-1)); this.safe = 3; this.foes = this.foes.filter((f) => f.k === 'bear'); const F = fallZ(this.stage); this.phase = this.cam >= F - FALL_AT - 1e-6 ? 'pool' : 'swim'; this.lead.z = Math.min(this.lead.z, F - 3); this.aim = { x: this.lead.x, z: this.lead.z - this.cam }; this.pt = 1; }
   /** Fish rescued from a fall that failed, and everything else, turned into coins. */
-  payout(): { coins: number; bonus: number; total: number } { const base = Math.round(this.coins + this.gathered * 0.25), bonus = 1 + (this.gate - 1) * 0.25 + this.perk.coin; return { coins: base, bonus, total: Math.round(base * bonus) }; }
+  payout(): { coins: number; bonus: number; total: number } { const base = Math.round(this.coins + this.gathered * 0.25), bonus = 1 + (this.gate - 1) * GATE_PAY + this.perk.coin; return { coins: base, bonus, total: Math.round(base * bonus) }; }
 }

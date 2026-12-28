@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Test builds may show over the lock screen, so a device on the desk can be checked without unlocking it. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
+    <application>
+        <activity android:name=".MainActivity" android:showWhenLocked="true" android:turnScreenOn="true" tools:node="merge" />
+    </application>
+</manifest>

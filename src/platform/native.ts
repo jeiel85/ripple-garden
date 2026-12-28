@@ -14,15 +14,17 @@ interface ShopPlugin {
 interface AdsPlugin { start(): Promise<void>; addListener(e: 'state', f: (s: { ready: boolean }) => void): Promise<PluginListenerHandle>; rewarded(): Promise<{ earned: boolean }>; privacy(): Promise<{ needed: boolean }>; openPrivacy(): Promise<void> }
 const Shop = registerPlugin<ShopPlugin>('Shop'), Ads = registerPlugin<AdsPlugin>('Ads');
 export const native = Capacitor.getPlatform() === 'android';
+/** Whether this build carries adverts and purchases at all. The plain build and the web do not, and nothing about them is ever drawn there. */
+export const earns = native && Capacitor.isPluginAvailable('Ads');
 
-/** Adverts exist only in the Android app. On the web `can` stays false and no advert button is ever drawn. */
+/** Rewarded adverts only: nobody ever sees one they did not ask for. */
 export const adverts = {
   can: false, begun: false,
   /** Asks for consent where needed and gets the first advert ready. Never called for people who bought adverts out. */
-  start(): void { if (!native || this.begun) return; this.begun = true; void Ads.addListener('state', (s) => { this.can = s.ready; }); Ads.start().catch((e: unknown) => { console.warn('ads', e); this.begun = false; }); },
+  start(): void { if (!earns || this.begun) return; this.begun = true; void Ads.addListener('state', (s) => { this.can = s.ready; }); Ads.start().catch((e: unknown) => { console.warn('ads', e); this.begun = false; }); },
   /** True only when the reward was really earned. */
-  async watch(): Promise<boolean> { if (!native) return false; try { return (await Ads.rewarded()).earned; } catch (e) { console.warn('ads', e); return false; } },
-  async privacyNeeded(): Promise<boolean> { if (!native) return false; try { return (await Ads.privacy()).needed; } catch { return false; } },
+  async watch(): Promise<boolean> { if (!earns) return false; try { return (await Ads.rewarded()).earned; } catch (e) { console.warn('ads', e); return false; } },
+  async privacyNeeded(): Promise<boolean> { if (!earns) return false; try { return (await Ads.privacy()).needed; } catch { return false; } },
   openPrivacy(): Promise<void> { return Ads.openPrivacy(); },
 };
 
@@ -30,13 +32,13 @@ export const shop = {
   offers: [] as Offer[],
   /** Asks the store what is on sale and what is already owned. */
   async load(): Promise<{ noAds: boolean } | null> {
-    if (!native) return null;
+    if (!earns) return null;
     try { const r = await Shop.offers({ once: [PRODUCTS.noAds], packs: [...PRODUCTS.pearls] }); this.offers = r.offers; return { noAds: r.owned.includes(PRODUCTS.noAds) }; } catch (e) { console.warn('shop', e); this.offers = []; return null; }
   },
   price(id: string): string | null { return this.offers.find((o) => o.id === id)?.price ?? null; },
   buy(id: string): Promise<{ state: 'done' | 'pending' | 'cancelled'; id: string; token: string }> { return Shop.buy({ id }); },
   consume(token: string): Promise<void> { return Shop.consume({ token }); },
-  onPurchase(f: (p: { id: string; token: string }) => void): void { if (native) void Shop.addListener('purchased', f); },
+  onPurchase(f: (p: { id: string; token: string }) => void): void { if (earns) void Shop.addListener('purchased', f); },
 };
 export const shell = { onBack(f: () => void): void { if (native) void App.addListener('backButton', f); }, exit(): void { if (native) void App.exitApp(); } };
 

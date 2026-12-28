@@ -3,15 +3,13 @@ import { ko, n, name, setLang, t, type Key } from '../i18n.ts';
 import { PIECES, price, type PieceId } from '../meta/garden.ts';
 import type { Job } from '../meta/jobs.ts';
 import type { Lang, Store } from '../meta/save.ts';
-import { PEARLS, PRODUCTS, adverts, native, shop } from '../platform/native.ts';
+import { PEARLS, PRODUCTS, adverts, earns, shop } from '../platform/native.ts';
 import { KOI, KOI_BY } from '../sim/koi.ts';
 import { STAGE } from '../sim/river.ts';
 import { button, h, icon, koiImg, money } from './kit.ts';
 
 export interface PageHost { store: Store; sound: Sound; toast(s: string): void; refresh(): void; applySettings(): void; bonus(): Promise<boolean>; canBonus(): boolean; buy(id: string): Promise<void>; restore(): Promise<void>; placed(id: PieceId | null, bought: boolean): void }
-export type PageId = 'garden' | 'koi' | 'jobs' | 'shop' | 'settings' | 'how' | 'credits';
-/** The app's own policy page; the web version carries its own copy. */
-export const PRIVACY = native ? 'https://jeiel85.github.io/ripple-garden/privacy.html' : './privacy.html';
+export type PageId = 'garden' | 'koi' | 'jobs' | 'shop' | 'settings' | 'how' | 'credits' | 'privacy';
 export function jobText(j: Job): string { if (j.id.startsWith('k:')) return t('j_k', name(KOI[KOI_BY.get(j.id.slice(2)) ?? 0])); return t(`j_${j.id}` as Key, n(j.goal)); }
 
 export class Pages {
@@ -33,8 +31,8 @@ export class Pages {
     const { store, sound, toast, placed } = this.host; placed(null, false);
     const p = this.sheet(t('garden'), null, (b) => {
       for (const g of PIECES) {
-        const lv = store.s.garden[g.id], c = price(g.id, lv), poor = store.s.coins < c, now = lv ? name(g.what(lv)) : '', next = c ? name(g.what(lv + 1)) : '';
-        b.append(h(`div.piece${lv ? '' : '.none'}`, { onclick: () => lv && placed(g.id, false) }, icon(g.id), h('div.tx', null, h('b', null, name(g)), h('small', null, c ? (lv ? `${now} → ` : '') : now, c ? h('em', null, next) : null), h('div.pips', null, Array.from({ length: g.max }, (_, i) => h(`i${i < lv ? '.on' : ''}`)))),
+        const lv = store.s.garden[g.id], c = price(g.id, lv), poor = store.s.coins < c, next = c ? name(g.what(lv + 1)) : name(g.what(lv)), cut = next.match(/\d[\d.,]*/), was = lv && c ? name(g.what(lv)).match(/\d[\d.,]*/) : null;
+        b.append(h(`div.piece${lv ? '' : '.none'}`, { onclick: () => lv && placed(g.id, false) }, icon(g.id), h('div.tx', null, h('b', null, name(g)), h('small', null, cut ? [next.slice(0, cut.index), was ? `${was[0]} → ` : '', h('em', null, cut[0]), next.slice(cut.index! + cut[0].length)] : next), h('div.pips', null, Array.from({ length: g.max }, (_, i) => h(`i${i < lv ? '.on' : ''}`)))),
           c ? button(`buy${poor ? '.no' : ''}`, money('coin', n(c)), () => { if (store.build(g.id)) { sound.play('place'); placed(g.id, true); p.again(); } else { sound.play('deny'); toast(t('noCoin')); } }, { 'aria-label': `${name(g)} ${t(lv ? 'raise' : 'build')} ${n(c)}` }) : h('span.buy.no', null, icon('check'))));
       }
     }, { low: true, gone: () => placed(null, false) });
@@ -64,11 +62,15 @@ export class Pages {
       const seg = <V extends string | number>(opts: [V, string][], cur: V, on: (v: V) => void): HTMLElement => h('div.seg', null, opts.map(([v, l]) => button(v === cur ? 'on' : 'o', l, () => { on(v); set(); sound.play('tap'); p.again(); })));
       const go = (label: string, f: () => void): HTMLElement => h('div.row', null, button('tx', h('b', null, label), f), icon('right'));
       b.append(row(t('sound'), slide('sound')), row(t('music'), slide('music')), ...(typeof navigator.vibrate === 'function' ? [row(t('haptic'), sw('haptic'))] : []), row(t('calm'), sw('calm')), row(t('quality'), seg<number>([[-1, t('q_1')], [0, t('q0')], [1, t('q1')], [2, t('q2')]], s.quality, (v) => { s.quality = v; })),
-        row(t('lang'), seg<Lang>([['ko', '한국어'], ['en', 'English']], s.lang, (v) => { s.lang = v; setLang(v); this.host.refresh(); })), go(t('how'), () => this.show('how')), go(t('credits'), () => this.show('credits')), go(t('privacy'), () => window.open(PRIVACY, '_blank', 'noopener')));
-      if (native) void adverts.privacyNeeded().then((need) => { if (need && b.isConnected) b.append(go(t('adChoice'), () => void adverts.openPrivacy())); });
+        row(t('lang'), seg<Lang>([['ko', '한국어'], ['en', 'English']], s.lang, (v) => { s.lang = v; setLang(v); this.host.refresh(); })), go(t('how'), () => this.show('how')), go(t('credits'), () => this.show('credits')), go(t('privacy'), () => this.show('privacy')));
+      if (earns) void adverts.privacyNeeded().then((need) => { if (need && b.isConnected) b.append(go(t('adChoice'), () => void adverts.openPrivacy())); });
       b.append(h('div.row', null, button('buy.flat', sure ? t('wipeAsk') : t('wipe'), () => { if (!sure) { sure = true; p.again(); return; } store.wipe(); sure = false; sound.play('lost', { gain: 0.5 }); set(); this.host.placed(null, true); p.again(); }), h('span.sp')));
     });
   }
   private how(): void { this.sheet(t('how'), h('span'), (b) => (['h1', 'h2', 'h3', 'h4', 'h5', 'h6'] as const).forEach((k, i) => b.append(h('div.step', null, h('b', null, i + 1), h('span', null, t(k)))))); }
+  /** The policy is part of the game, so it opens without a connection too. */
+  private privacy(): void {
+    this.sheet(t('privacy'), h('span'), (b) => { const box = h('div.policy'); b.append(box); void fetch('./privacy.html').then((r) => r.text()).then((x) => { const m = new DOMParser().parseFromString(x, 'text/html').querySelector(ko() ? '#ko' : '#en'); if (m) box.append(...[...m.childNodes].map((q) => document.importNode(q, true))); }).catch((e: unknown) => console.warn('policy', e)); });
+  }
   private credits(): void { this.sheet(t('credits'), h('span'), (b) => { const row = (a: string, c: string): HTMLElement => h('div.row', null, h('div.tx', null, h('small', null, a), h('b', null, c))); b.append(row(t('c_made'), 'EL Studio'), row(t('c_art'), t('c_artDo')), row(t('c_font'), 'Hahmlet · Pretendard (SIL OFL 1.1)'), row(t('c_tech'), 'three.js · Capacitor (MIT)')); void ko; }); }
 }

@@ -25,14 +25,14 @@ export const shoalR = (n: number): number => 0.35 + 0.17 * Math.sqrt(n);
 interface Mix { herons: number; cats: number; otters: number; nets: number; logs: number }
 const MIX: Mix[] = [
   { herons: 1, cats: 0, otters: 0, nets: 0, logs: 0 }, { herons: 2, cats: 2, otters: 0, nets: 0, logs: 0 }, { herons: 1, cats: 2, otters: 1, nets: 0, logs: 4 },
-  { herons: 2, cats: 2, otters: 1, nets: 2, logs: 2 }, { herons: 2, cats: 3, otters: 2, nets: 3, logs: 0 }, { herons: 3, cats: 3, otters: 2, nets: 1, logs: 5 },
+  { herons: 2, cats: 2, otters: 1, nets: 2, logs: 2 }, { herons: 2, cats: 3, otters: 2, nets: 2, logs: 0 }, { herons: 2, cats: 2, otters: 2, nets: 1, logs: 4 },
 ];
 /** Fish to be found in each reach, before the gate's own difficulty. */
-const STOCK = [34, 66, 100, 135, 170, 165];
+const STOCK = [36, 70, 108, 145, 182, 190];
 
 /** Lays out one reach. `first` is the very first river: it teaches, so its opening is fixed. */
 export function lay(rng: Rng, stage: number, gate: number, ids: () => number, named: number[], first: boolean): Reach {
-  const z0 = stage * SPAN, out: Reach = { shoals: [], buds: [], rocks: [], foes: [] }, m = MIX[stage], hard = 1 + (gate - 1) * 0.12;
+  const z0 = stage * SPAN, out: Reach = { shoals: [], buds: [], rocks: [], foes: [] }, m = MIX[stage], hard = 1 + (gate - 1) * 0.07;
   const at = (z: number, u: number): number => mid(z) + u * (half(z) - 0.9);
   const shoal = (z: number, u: number, n: number, nm = -1): void => { const x = at(z, u); out.shoals.push({ id: ids(), x, z, n, r: nm >= 0 ? 0.5 : shoalR(n), vx: 0, vz: 0, hx: x, hz: z, scared: 0, named: nm, ph: rng.range(0, 6.28) }); };
   const buds = (z: number, u: number, n: number): void => { const cx = at(z, u * 0.6), r = 0.55 + n * 0.11, a0 = rng.range(0, 6.28); for (let i = 0; i < n; i++) { const a = a0 + (i / n) * 6.283; out.buds.push({ id: ids(), x: cx + Math.cos(a) * r * (n > 1 ? 1 : 0), z: z + Math.sin(a) * r * (n > 1 ? 1 : 0), open: false, seed: rng.next() }); } };
@@ -42,7 +42,7 @@ export function lay(rng: Rng, stage: number, gate: number, ids: () => number, na
   if (first && stage === 0) { shoal(z0 + 10, 0, 4); shoal(z0 + 16, -0.45, 5); buds(z0 + 23, 0.4, 3); shoal(z0 + 30, 0.1, 6); start = z0 + 38; }
   // The reach is cut into beats; every beat has something to gather, and foes are dealt over them.
   const end = z0 + REACH - 4, beats = Math.floor((end - start) / 7.2), deck: FoeKind[] = [];
-  const many = (n: number): number => Math.round(n * (first && stage === 0 ? 0.7 : 1) * Math.min(1.7, 0.85 + gate * 0.12));
+  const many = (n: number): number => Math.round(n * (first && stage === 0 ? 0.7 : 1) * Math.min(1.5, (stage < 3 ? 0.94 : 0.84) + (gate - 1) * 0.055));
   for (const [k, n] of [['heron', m.herons], ['cat', m.cats], ['otter', m.otters], ['net', m.nets], ['log', m.logs]] as const) for (let i = 0; i < many(n); i++) deck.push(k);
   for (let i = deck.length - 1; i > 0; i--) { const j = rng.int(0, i); [deck[i], deck[j]] = [deck[j], deck[i]]; }
   let left = STOCK[stage] / Math.sqrt(hard) - out.shoals.reduce((a, s) => a + s.n, 0), side = rng.sign() as number;
