@@ -54,7 +54,7 @@ export class Run {
   wide(n = this.n): number { return Math.min(2.05, 0.34 + 0.155 * Math.sqrt(n)); }
   long(n = this.n): number { return Math.max(1.6, (n * 0.4) / (2 * this.wide(n))); }
   /** How much wake can be closed into a ring. */
-  reach(): number { return (8.5 + this.long() * 0.55) * (1 + this.lv('long') * 0.3 + this.perk.reach); }
+  reach(): number { return (10.4 + this.long() * 0.55) * (1 + this.lv('long') * 0.3 + this.perk.reach); }
   /** A point on the wake, `a` behind the lead. */
   trail(a: number): Slot {
     const P = this.path, m = P.length / 2 - 1, i = Math.max(0, Math.min(m - 1, m - 1 - Math.floor(a / STEP))), f = Math.max(0, Math.min(1, a / STEP - Math.floor(a / STEP))), x1 = P[i * 2 + 2], z1 = P[i * 2 + 3], x0 = P[i * 2], z0 = P[i * 2 + 1], d = Math.hypot(x1 - x0, z1 - z0) || 1;
@@ -119,7 +119,7 @@ export class Run {
     for (let j = 9; j < back; j++) {
       const i = m - 1 - j, cx = P[i * 2], cz = P[i * 2 + 1], dx = P[i * 2 + 2], dz = P[i * 2 + 3]; if (Math.abs(cx - bx) > 0.5 || Math.abs(cz - bz) > 0.5) continue;
       const o1 = (bx - ax) * (cz - az) - (bz - az) * (cx - ax), o2 = (bx - ax) * (dz - az) - (bz - az) * (dx - ax), o3 = (dx - cx) * (az - cz) - (dz - cz) * (ax - cx), o4 = (dx - cx) * (bz - cz) - (dz - cz) * (bx - cx); if (o1 * o2 > 0 || o3 * o4 > 0) continue;
-      const poly: number[] = []; let area = 0, gx = 0, gz = 0; for (let k = i + 1; k < m; k++) poly.push(P[k * 2], P[k * 2 + 1]); const q = poly.length / 2; for (let k = 0; k < q; k++) { const n = (k + 1) % q; area += poly[k * 2] * poly[n * 2 + 1] - poly[n * 2] * poly[k * 2 + 1]; gx += poly[k * 2]; gz += poly[k * 2 + 1]; } area = Math.abs(area) / 2; if (area < 0.7) return;
+      const poly: number[] = []; let area = 0, gx = 0, gz = 0; for (let k = i + 1; k < m; k++) poly.push(P[k * 2], P[k * 2 + 1]); const q = poly.length / 2; for (let k = 0; k < q; k++) { const n = (k + 1) % q; area += poly[k * 2] * poly[n * 2 + 1] - poly[n * 2] * poly[k * 2 + 1]; gx += poly[k * 2]; gz += poly[k * 2 + 1]; } area = Math.abs(area) / 2; if (area < 0.35) return;
       this.ring(poly, gx / q, gz / q, Math.sqrt(area / Math.PI)); return;
     }
   }

@@ -1,3 +1,4 @@
+import { VIEW_W } from '../hand.ts';
 import * as THREE from 'three';
 import type { Ev, Run } from '../sim/run.ts';
 import { SPAN, fallZ, mid, type Reach } from '../sim/river.ts';
@@ -15,7 +16,7 @@ import { SKY, Sky } from './sky.ts';
 import { Water } from './water.ts';
 import { FALL_H, Paints, U, levelAt } from './wet.ts';
 
-const HOME_W = 12.6, HOME_T = 53, VIEW_W = 10.9, FOV = 30, RAD = Math.PI / 180;
+const HOME_W = 12.6, HOME_T = 53, FOV = 30, RAD = Math.PI / 180;
 const ease = (k: number, dt: number): number => 1 - Math.exp(-k * dt), smooth = (t: number): number => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); }, mix = (a: number, b: number, t: number): number => a + (b - a) * t;
 interface Loop { r: Ribbon; pts: number[]; t: number; dur: number; k: number; y: number }
 

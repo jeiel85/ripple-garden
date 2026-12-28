@@ -1,4 +1,5 @@
 import { Sound } from './audio/sound.ts';
+import { HAND } from './hand.ts';
 import { ko, n, name, nth, setLang, t } from './i18n.ts';
 import { perks, type PieceId } from './meta/garden.ts';
 import { GATES, REROLL_PEARLS, REVIVE_PEARLS, Store, type Settled } from './meta/save.ts';
@@ -47,7 +48,7 @@ export class Game {
   private poke(x: number, y: number): void { const p = this.stage.pick(x, y); if (!p) return; const k = this.stage.garden.touch(p.x, p.z); this.sound.play('drop', { gain: 0.6, rate: 0.9 + Math.random() * 0.3 }); if (k >= 0) { this.sound.play('join', { gain: 0.6, rate: up(KOI[k].rank * 2) }); this.ui.querySelector('.petname')?.remove(); const el = h('div.petname', { style: `left:${Math.max(8, Math.min(innerWidth - 110, x - 40))}px;top:${Math.max(60, y - 62)}px` }, name(KOI[k])); this.ui.append(el); setTimeout(() => el.remove(), 1700); } }
   private move(e: PointerEvent): void {
     const d = this.drag, r = this.run; d.mouse = e.pointerType === 'mouse'; d.mx = e.clientX; d.my = e.clientY; if (this.state === 'home' && d.on && !this.pages.open) { if (Math.hypot(e.clientX - d.px, e.clientY - d.py) > 26) { d.px = e.clientX; d.py = e.clientY; const p = this.stage.pick(e.clientX, e.clientY); if (p) this.stage.rip.drop(p.x, p.z, 0.26, -0.16, 0.08); } return; }
-    if (this.state !== 'play' || !r || this.paused || d.mouse || !d.on) return; const u = this.stage.perPixel * 1.42, dx = (e.clientX - d.px) * u, dy = (d.py - e.clientY) * u; d.px = e.clientX; d.py = e.clientY; r.aim.x = Math.max(-4.6, Math.min(4.6, r.aim.x + dx)); r.aim.z = Math.max(1.2, Math.min(14.2, r.aim.z + dy * 1.12));
+    if (this.state !== 'play' || !r || this.paused || d.mouse || !d.on) return; const u = this.stage.perPixel * HAND, dx = (e.clientX - d.px) * u, dy = (d.py - e.clientY) * u; d.px = e.clientX; d.py = e.clientY; r.aim.x = Math.max(-4.6, Math.min(4.6, r.aim.x + dx)); r.aim.z = Math.max(1.2, Math.min(14.2, r.aim.z + dy * 1.12));
   }
 
   // ---- home -----------------------------------------------------------------------------------
