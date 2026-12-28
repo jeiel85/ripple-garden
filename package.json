@@ -1,0 +1,18 @@
+{
+  "name": "ripple-garden",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Lead a school of koi with ripples, up the river and over the falls, until it becomes a dragon.",
+  "type": "module",
+  "license": "MIT",
+  "engines": { "node": ">=22.18" },
+  "scripts": {
+    "dev": "vite --port 3188 --strictPort",
+    "build": "tsc && vite build",
+    "android": "npm run build && cap sync android",
+    "test": "node --test \"test/*.test.ts\"",
+    "bots": "node tools/bots.ts"
+  },
+  "dependencies": { "@capacitor/app": "^8.1.2", "@capacitor/core": "^8.7.2", "three": "^0.186.1" },
+  "devDependencies": { "@capacitor/android": "^8.7.2", "@capacitor/cli": "^8.7.2", "@types/node": "^24.0.0", "@types/three": "^0.186.0", "playwright": "1.63.0", "typescript": "^5.9.0", "vite": "^8.2.2" }
+}
