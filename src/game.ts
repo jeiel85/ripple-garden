@@ -101,7 +101,7 @@ export class Game {
       case 'leap': s.play('leap'); s.dip(0.25, 1.4); hud.say(''); buzz(hap, [60, 30, 100]); this.slowTo = 0.55; this.slow = 0.9; this.note = 0; break;
       case 'over': if (e.ok) { s.play('over', { rate: up(Math.floor(e.i / Math.max(1, r.leaps().length / 11))), gain: 0.5, gap: 0.045 }); if (e.i % 4 === 0) buzz(hap, 8); } else s.play('splash', { gain: 0.25, gap: 0.09, rate: 0.9 + Math.random() * 0.3 }); break;
       case 'top': s.play(e.made >= e.of ? 'allclear' : 'chime', { gain: 0.8 }); hud.call(e.made >= e.of ? t('all') : t('lead1', n(e.made)), e.made >= e.of ? 'big.gold' : 'big', 0, fallZ(e.stage) + 3.5, 1.7); break;
-      case 'cards': this.later(0.75, () => { if (this.run === r && r.phase === 'card') this.cards(); }); if (this.sheetFor === 'card') this.cards(); break;
+      case 'cards': this.later(0.75, () => { if (this.run === r && r.phase === 'card') { this.cards(); requestAnimationFrame(() => requestAnimationFrame(() => { if (this.run === r && r.phase === 'card') this.stage.ready(r.stage + 2); })); } }); if (this.sheetFor === 'card') this.cards(); break;
       case 'stage': if (e.stage > 0) hud.reach(e.stage); break;
       case 'dragon': s.play('dragon'); s.dip(0.1, 1.2); hud.reachText(t('dragon')); buzz(hap, [120, 40, 200]); break;
       case 'star': s.play('join', { rate: up((e.i - 1) % 12) * 1.0, gain: 0.55, gap: 0.03 }); s.play('coin', { gain: 0.25, gap: 0.08 }); buzz(hap, 7); break;
@@ -114,7 +114,7 @@ export class Game {
   private tip(k: string, text: string, sec: number): void { this.hud?.say(k, text); this.tipT = this.clock + sec; }
   private teach(r: Run): void {
     const hud = this.hud!, d = this.told, mouse = this.drag.mouse || (!this.drag.on && matchMedia('(pointer:fine)').matches); if (this.clock < this.tipT) return; if (r.phase === 'pool') { hud.say(r.charge >= CHARGES ? 'leap' : 'pool', t(r.charge >= CHARGES ? 'l_leap' : 'l_pool')); return; } if (r.phase !== 'swim') { hud.say(''); return; }
-    const z = r.cam - r.stage * SPAN; if (r.stage === 0 && z < 4 && !d.has('ring')) hud.say('move', t(mouse ? 'l_moveM' : 'l_move')); else if (!d.has('ring')) hud.say(r.rings ? 'ring2' : 'ring', t(r.rings || z > 9 ? 'l_ring2' : 'l_ring')); else if (!d.has('bud') && r.buds.some((b) => !b.open && b.z > r.cam && b.z < r.cam + 11)) hud.say('bud', t('l_bud')); else if (!d.has('heron') && r.foes.some((f) => f.k === 'heron' && f.st === 'aim')) { d.add('heron'); this.tip('heron', t('l_heron'), 4.5); } else if (!d.has('need') && r.n >= 11) { d.add('need'); this.tip('need', t('l_need'), 4.5); } else hud.say('');
+    const z = r.cam - r.stage * SPAN; if (r.stage === 0 && z < 4 && !d.has('ring')) hud.say('move', t(mouse ? 'l_moveM' : 'l_move')); else if (!d.has('ring')) hud.say(r.rings ? 'ring2' : 'ring', t(r.rings || z > 9 ? 'l_ring2' : 'l_ring')); else if (!d.has('bud') && r.buds.some((b) => !b.open && b.z > r.cam && b.z < r.cam + 11)) hud.say('bud', t('l_bud')); else if (!d.has('heron') && r.foes.some((f) => f.k === 'heron' && f.st === 'aim')) { d.add('heron'); this.tip('heron', t('l_heron'), 4.5); } else if (!d.has('need') && r.n >= 11 && r.n < r.need()) { d.add('need'); this.tip('need', t('l_need'), 4.5); } else hud.say('');
   }
 
   // ---- choices in the middle of a run ---------------------------------------------------------

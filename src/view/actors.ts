@@ -27,7 +27,8 @@ export class Actors {
   async load(): Promise<void> { await Promise.all(['heron', 'heronhead', 'bear', 'bearhead', 'beararm', 'otter', 'cat', 'dragon'].map(async (n) => { this.g[n] = await beast(n); })); }
   geo(n: string): THREE.BufferGeometry { return this.g[n]; }
   clear(): void { for (const a of this.live.values()) this.free(a); this.live.clear(); }
-  private free(a: Act): void { this.over.remove(a.over); this.under.remove(a.under); for (const m of a.m) m.dispose(); for (const q of [a.mark, a.marks2]) if (q) this.over.remove(q.mesh); }
+  /** Animals share their bodies; necks, legs, nets and marks belong to one animal and go with it. */
+  private free(a: Act): void { const kept = new Set<THREE.BufferGeometry>([...Object.values(this.g), this.wingG]); for (const r of [a.over, a.under, a.mark?.mesh, a.marks2?.mesh]) { if (!r) continue; r.removeFromParent(); r.traverse((o) => { const e = o as THREE.Mesh; if (!e.geometry) return; if (!kept.has(e.geometry)) e.geometry.dispose(); (e.material as THREE.Material).dispose(); }); } }
   update(foes: readonly Foe[], cam: number, dt: number, t: number): void {
     this.frame++; for (const f of foes) { if (f.z > cam + 24) continue; let a = this.live.get(f.id); if (!a) { a = this.make(f); this.live.set(f.id, a); this.over.add(a.over); this.under.add(a.under); if (a.mark) { a.mark.mesh.visible = false; this.over.add(a.mark.mesh); } } a.seen = this.frame; a.pose(f, dt, t); const fade = f.st === 'gone' ? 1 - ss(1.4, 2.8, f.t) : 1; for (const m of a.m) if (m.uniforms.uFade) m.uniforms.uFade.value = fade; }
     for (const [k, a] of this.live) if (a.seen !== this.frame) { this.free(a); this.live.delete(k); }
