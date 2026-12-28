@@ -22,7 +22,7 @@ interface Loop { r: Ribbon; pts: number[]; t: number; dur: number; k: number; y:
 /** Reads the rules and draws them. Nothing here ever changes a run. */
 export class Stage {
   readonly gl: THREE.WebGLRenderer; readonly post: Post; readonly paints: Paints; readonly rip: Ripples; readonly land: Land; readonly water = new Water(); readonly koi = new Shoalmesh(); readonly fx = new Motes(); readonly school: School; readonly actors: Actors; readonly sky = new Sky();
-  readonly under = new THREE.Scene(); readonly over = new THREE.Scene(); readonly cam = new THREE.PerspectiveCamera(FOV, 1, 2, 90); private rt!: THREE.WebGLRenderTarget; private sun: THREE.WebGLRenderTarget; private sunCam = new THREE.OrthographicCamera(-12, 12, 18, -18, 1, 70); w = 1; h = 1; scale = 1;
+  readonly under = new THREE.Scene(); readonly over = new THREE.Scene(); readonly cam = new THREE.PerspectiveCamera(FOV, 1, 2, 90); private rt!: THREE.WebGLRenderTarget; private sun: THREE.WebGLRenderTarget; private sunCam = new THREE.OrthographicCamera(-12, 12, 18, -18, 1, 70); w = 1; h = 1; calm = false; quality = 2; /** What the garden's camera looks at, and whether a sheet covers its lower half. */ focus: { x: number; z: number } | null = null; low = 0; private hx = 0; private hz = -13.4; private hw = 12.6;
   private t = 0; private frame = 0; private cz = 0; private cx = 0; private cy = 0; private lean = 0; private built = -99; private wake = new Ribbon(170); private loops: Loop[] = []; private drift = new Drift(); private rain = new Rain(); private swirls: { x: number; z: number; r: number; t: number; dur: number }[] = []; private shake = 0; private snap = true; private still = false; private gate: THREE.Mesh | null = null;
   readonly garden: Garden; /** 1 at home, 0 on the river; between them the camera flies up over the first fall. */ home = 0; private flying = 0; private flyT = 0;
   constructor(canvas: HTMLCanvasElement) {
@@ -32,7 +32,7 @@ export class Stage {
   }
   async load(): Promise<void> { await Promise.all([this.paints.ready(), this.actors.load()]); this.sky.ready(this.actors, this.fx); }
   resize(w: number, h: number, dpr: number): void {
-    this.w = w; this.h = h; const W = Math.max(2, Math.round(w * dpr * this.scale)), H = Math.max(2, Math.round(h * dpr * this.scale)); this.gl.setPixelRatio(1); this.gl.setSize(W, H, false); this.post.resize(W, H); this.rt?.depthTexture?.dispose(); this.rt?.dispose();
+    this.w = w; this.h = h; const d = Math.min(dpr, [1, 1.5, 2][this.quality]), W = Math.max(2, Math.round(w * d)), H = Math.max(2, Math.round(h * d)); this.post.samples = [0, 2, 4][this.quality]; this.gl.setPixelRatio(1); this.gl.setSize(W, H, false); this.post.resize(W, H); this.rt?.depthTexture?.dispose(); this.rt?.dispose();
     this.rt = new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: true, depthTexture: new THREE.DepthTexture(W, H, THREE.UnsignedIntType) }); this.water.u.tUnder.value = this.rt.texture; this.water.u.tDepth.value = this.rt.depthTexture; this.water.u.uPx.value.set(1 / W, 1 / H); this.cam.aspect = W / H;
   }
   build(run: Run): void { const s = run.stage; this.land.keep(this.home ? -1 : s, s + 1); this.water.keep(s - 1, s + 1); if (!this.land.chunks.has(s) || !(this.land.chunks.get(s)!.live)) this.land.build(s, run as unknown as Reach); this.water.build(s); this.land.build(s + 1, null); this.water.build(s + 1); if (!this.gate) { this.gate = new THREE.Mesh(dragonGate(), paint({ rough: 0.4 })); this.gate.frustumCulled = false; this.over.add(this.gate); } this.gate.visible = s === 5; const G = fallZ(5) + 2.1; this.gate.position.set(0, levelAt(G) - 0.2, -G); this.actors.lamps.build(s, MOODS[s].lamps > 0); if (s < 5) this.actors.lamps.build(s + 1, MOODS[s + 1].lamps > 0); this.built = s; }
@@ -63,7 +63,7 @@ export class Stage {
     this.t += dt; this.frame++; U.uTime.value = this.t; const p = this.post.u; p.uFlash.value *= Math.exp(-dt * 2.6); p.uRed.value *= Math.exp(-dt * 4.2); this.shake *= Math.exp(-dt * 5);
     if (run && (run.phase === 'dragon' || run.phase === 'won')) { moodTo(SKY, ease(3, dt)); this.sky.update(run, dt, this.t, this.w / this.h); this.aim(0, 6.9, 0, 0, dt); this.sky.scene.add(this.fx.mesh); this.fx.step(dt, () => -99); U.uShadeOn.value = 0; this.finish(this.sky.scene, dt); return; }
     if (this.fx.mesh.parent !== this.over) this.over.add(this.fx.mesh);
-    if (this.home && !run) { this.koi.begin(); this.garden.update(dt); this.koi.end(); this.actors.lotus.update([], 0, dt); this.cx = 0; this.cz = -13.4; this.cy = levelAt(-1); this.aim(0, this.cz, this.cy, 0, dt, HOME_W, HOME_T); this.wake.mesh.visible = false; for (const l of this.loops) l.r.mesh.visible = false; }
+    if (this.home && !run) { this.koi.begin(); this.garden.update(dt); this.koi.end(); this.actors.lotus.update([], 0, dt); const wide = this.w > this.h, f = this.focus, k = this.snap ? 1 : ease(3.4, dt); this.hw += ((f ? 9.6 : HOME_W) - this.hw) * k; this.hx += ((f ? f.x * 0.45 : 0) + (this.low && wide ? 4 : 0) - this.hx) * k; this.hz += ((f ? f.z : -13.4) - (this.low && !wide ? (f ? 6 : 8.4) : 0) - this.hz) * k; this.cx = this.hx; this.cz = this.hz; this.cy = levelAt(-1); this.aim(this.cx, this.cz, this.cy, 0, dt, this.hw, HOME_T); this.wake.mesh.visible = false; for (const l of this.loops) l.r.mesh.visible = false; }
     else if (run) { if (this.built !== run.stage) this.build(run); moodTo(MOODS[run.stage], this.snap ? 1 : ease(1.6, dt)); this.follow(run, dt); this.koi.begin(); if (this.home) this.garden.update(dt); this.school.update(run, dt, this.t, run.lead); this.koi.end(); this.actors.update(run.foes, run.cam, dt, this.t); this.actors.lotus.update(run.buds, run.cam, dt); this.lines(run, dt); }
     this.weather(dt); this.actors.lamps.update(this.cz - 7, dt, live.lamps, this.rip); this.fx.step(dt, levelAt); this.draw(dt); this.snap = false;
   }
@@ -83,15 +83,15 @@ export class Stage {
     const top = run.phase === 'card'; this.cz += ((leap ? F - 1.6 : top ? F + 6 : want) - this.cz) * k; this.cx += ((leap ? run.lead.x * 0.2 : mid(this.cz) * 0.55 + run.lead.x * 0.07) - this.cx) * (this.snap ? 1 : ease(2.2, dt)); const lv = levelAt(top ? F + 1 : F - 1) + (leap ? FALL_H * 0.42 : 0); this.cy += (lv - this.cy) * (this.snap ? 1 : ease(3, dt)); this.aim(this.cx, this.cz, this.cy, smooth(this.lean), dt);
   }
   /** Goes home. */
-  goHome(): void { this.reset(); this.home = 1; this.flying = 0; this.garden.show(true); if (this.garden.levels) this.garden.build(this.garden.levels); moodTo(this.garden.mood, 1); }
+  goHome(): void { this.reset(); this.home = 1; this.focus = null; this.low = 0; this.hz = -13.4; this.hx = 0; this.hw = HOME_W; this.flying = 0; this.garden.show(true); if (this.garden.levels) this.garden.build(this.garden.levels); moodTo(this.garden.mood, 1); }
   /** Leaves home: the camera goes with the school, up over the first fall. */
   depart(run: Run, sec: number): void { this.reset(); this.home = 1; this.flying = sec; this.flyT = 0; this.build(run); }
   /** Starts on the river at once. */
   cut(): void { this.reset(); this.home = 0; this.flying = 0; this.garden.show(false); this.land.drop(-1); }
   get aloft(): boolean { return this.flying > 0; }
   private aim(x: number, z: number, y: number, lean: number, dt: number, width = 0, deg = 0): void {
-    if (this.flying > 0) { this.flyT += dt; const u = Math.min(1, this.flyT / this.flying), k = smooth(u), up = Math.sin(u * Math.PI) * 2.2; x = mix(0, x, k); z = mix(-13.4, z, k); y = mix(levelAt(-1), y, smooth(Math.max(0, (u - 0.18) / 0.6))) + up * 0.4; width = mix(HOME_W, VIEW_W, k); deg = mix(HOME_T, 61, k) - Math.sin(u * Math.PI) * 11; this.cx = x; this.cz = z; this.cy = y; if (u >= 1) { this.flying = 0; this.home = 0; this.garden.show(false); this.land.drop(-1); } }
-    const asp = this.w / this.h, tan = Math.tan((FOV / 2) * RAD), tilt = (deg || mix(61, 27, lean)) * RAD, dist = (width || mix(VIEW_W, 8.6, lean)) / 2 / tan / Math.min(asp, 1.15), s = this.shake * 0.35, jx = Math.sin(this.t * 61) * s, jy = Math.sin(this.t * 47 + 1) * s; this.cam.position.set(x + jx, y + Math.sin(tilt) * dist + jy, -z + Math.cos(tilt) * dist); this.cam.lookAt(x + jx, y + jy, -z); this.cam.near = Math.max(1, dist - mix(19, 24, lean)); this.cam.far = dist + mix(deg ? 40 : 24, 60, lean); this.cam.updateProjectionMatrix(); this.water.u.uNF.value.set(this.cam.near, this.cam.far);
+    if (this.flying > 0) { this.flyT += dt; const u = Math.min(1, this.flyT / this.flying), k = smooth(u), up = Math.sin(u * Math.PI) * 2.2; x = mix(0, x, k); z = mix(this.hz, z, k); y = mix(levelAt(-1), y, smooth(Math.max(0, (u - 0.18) / 0.6))) + up * 0.4; width = mix(this.hw, VIEW_W, k); deg = mix(HOME_T, 61, k) - Math.sin(u * Math.PI) * 11; this.cx = x; this.cz = z; this.cy = y; if (u >= 1) { this.flying = 0; this.home = 0; this.garden.show(false); this.land.drop(-1); } }
+    const asp = this.w / this.h, tan = Math.tan((FOV / 2) * RAD), tilt = (deg || mix(61, 27, lean)) * RAD, dist = (width || mix(VIEW_W, 8.6, lean)) / 2 / tan / Math.min(asp, 1.15), s = this.calm ? 0 : this.shake * 0.35, jx = Math.sin(this.t * 61) * s, jy = Math.sin(this.t * 47 + 1) * s; this.cam.position.set(x + jx, y + Math.sin(tilt) * dist + jy, -z + Math.cos(tilt) * dist); this.cam.lookAt(x + jx, y + jy, -z); this.cam.near = Math.max(1, dist - mix(19, 24, lean)); this.cam.far = dist + mix(deg ? 40 : 24, 60, lean); this.cam.updateProjectionMatrix(); this.water.u.uNF.value.set(this.cam.near, this.cam.far);
   }
   private draw(dt: number): void {
     const gl = this.gl; this.rip.step(gl, dt, this.cx, this.cz);
@@ -101,6 +101,10 @@ export class Stage {
   private finish(s: THREE.Scene, dt: number): void { const p = this.post.u; p.uTime.value = this.t; p.uBloom.value = live.bloom; p.uSat.value = live.sat; p.uWobble.value = 0; this.post.step(dt); this.post.render(s, this.cam); this.gl.info.reset(); }
   /** Where a river point lands on the screen, in css pixels. */
   screen(x: number, z: number, y = 0): { x: number; y: number } { const v = new THREE.Vector3(x, levelAt(z) + y, -z).project(this.cam); return { x: (v.x * 0.5 + 0.5) * this.w, y: (0.5 - v.y * 0.5) * this.h }; }
+  screenSky(x: number, z: number): { x: number; y: number } { const v = new THREE.Vector3(x, 1.5, -z).project(this.cam); return { x: (v.x * 0.5 + 0.5) * this.w, y: (0.5 - v.y * 0.5) * this.h }; }
+  /** The point on the water under a css pixel. */
+  pick(px: number, py: number, y = this.cy): { x: number; z: number } | null { const v = new THREE.Vector3((px / this.w) * 2 - 1, 1 - (py / this.h) * 2, 0.5).unproject(this.cam).sub(this.cam.position); if (v.y > -1e-4) return null; const k = (y - this.cam.position.y) / v.y; return { x: this.cam.position.x + v.x * k, z: -(this.cam.position.z + v.z * k) }; }
+  pickSky(px: number, py: number): { x: number; z: number } | null { return this.pick(px, py, 1.4); }
   /** River units under one css pixel. */
   get perPixel(): number { return VIEW_W / Math.min(this.w, this.h * 1.15); }
 }

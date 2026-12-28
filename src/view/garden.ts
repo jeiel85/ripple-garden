@@ -32,6 +32,8 @@ export class Garden {
   }
   /** Fills the pond. Named koi first, then plain ones to keep them company. */
   stock(named: number[], plain: number): void { const old = this.pets; this.pets = []; const all = [...named.map((k) => ({ k, n: true })), ...Array.from({ length: plain }, (_, i) => ({ k: i % 6, n: false }))].slice(0, 60); all.forEach((e, i) => { const o = old[i], a = i * 2.399; this.pets.push(o ? { ...o, look: e.k, named: e.n, size: e.n ? 1.3 : 0.95 } : { x: Math.cos(a) * 2, z: -20 + Math.sin(a) * 4, vx: 0, vz: 0, yaw: a, beat: a, bend: 0, look: e.k, seed: (i * 0.618) % 1, tx: 0, tz: -20, t: 0, size: e.n ? 1.3 : 0.95, glow: 0, named: e.n }); }); }
+  /** Where the camera should look to see a piece. */
+  spot(id: PieceId): { x: number; z: number } { const l = this.levels?.[id] ?? 1, s = SPOTS[id]; if (id === 'cherry') return TREES[Math.max(0, l - 1)]; if (id === 'wheel') return { x: 3.4, z: -4.4 }; if (id === 'lotus') return { x: -2, z: -21 }; const q = s![Math.max(0, Math.min(s!.length - 1, l - 1))]; return { x: q[0], z: q[1] }; }
   setHour(h: number): void { const m = moodAt(h); if (m !== this.mood || this.first) { this.mood = m; moodTo(m, 1); this.first = false; } }
   show(on: boolean): void { this.group.visible = this.under.visible = on; if (!on) { this.st.actors.lamps.fixed = []; this.st.actors.lotus.plant([]); } }
   /** A finger on the water: ripples, and the koi come to look. Returns the named koi under the finger, if any. */
