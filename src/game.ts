@@ -3,7 +3,8 @@ import { HAND } from './hand.ts';
 import { ko, n, name, nth, setLang, t } from './i18n.ts';
 import { perks, type PieceId } from './meta/garden.ts';
 import { GATES, REROLL_PEARLS, REVIVE_PEARLS, Store, type Settled } from './meta/save.ts';
-import { PEARLS, PRODUCTS, adverts, buzz, earns, native, shell, shop } from './platform/native.ts';
+import { LAST, SHARE, hold } from './meta/heat.ts';
+import { PEARLS, PRODUCTS, adverts, buzz, earns, heat, native, shell, shop } from './platform/native.ts';
 import { CARD_BY, type CardId } from './sim/cards.ts';
 import { KOI, KOI_BY } from './sim/koi.ts';
 import { SPAN, STAGE, fallZ } from './sim/river.ts';
@@ -20,7 +21,7 @@ const PENTA = [0, 2, 5, 7, 9, 12, 14, 17, 19, 21, 24, 26, 29], up = (i: number):
 /** Ties the rules, the picture, the sound and the menus together. */
 export class Game {
   readonly store: Store; readonly stage: Stage; readonly sound = new Sound(); run: Run | null = null; private ui: HTMLElement; private pages: Pages; private state: State = 'home'; private hud: Hud | null = null; private title: HTMLElement | null = null; private over: HTMLElement | null = null; /** The pause page has its own place: it can open over a sheet that must still be there afterwards. */ private menu: HTMLElement | null = null; /** An advert is up: the app is hidden, but the run is waiting for it and is not paused. */ private watching = false; paused = false; private sheetFor = '';
-  private acc = 0; private drawn = 0; private hold = 0; private slow = 0; private slowTo = 1; private last = 0; private clock = 0; private frames: number[] = []; private squeeze = 1; private endIn = 0; private drag = { on: false, px: 0, py: 0, mouse: false, mx: 0, my: 0, home: 0 }; private keys = new Set<string>(); private note = 0; private noteT = 0; private lesson = false; private told = new Set<string>(); private tipT = 0; private queue: { at: number; f: () => void }[] = []; pilot: ((r: Run) => void) | null = null;
+  private acc = 0; private drawn = 0; private beat = 0; private quick = 0; private held = 0; private felt = 0; private hold = 0; private slow = 0; private slowTo = 1; private last = 0; private clock = 0; private frames: number[] = []; private squeeze = 1; private endIn = 0; private drag = { on: false, px: 0, py: 0, mouse: false, mx: 0, my: 0, home: 0 }; private keys = new Set<string>(); private note = 0; private noteT = 0; private lesson = false; private told = new Set<string>(); private tipT = 0; private queue: { at: number; f: () => void }[] = []; pilot: ((r: Run) => void) | null = null;
 
   constructor(ui: HTMLElement, canvas: HTMLCanvasElement) {
     this.ui = ui; this.store = new Store(navigator.language.startsWith('ko') ? 'ko' : 'en'); setLang(this.store.s.settings.lang); this.stage = new Stage(canvas);
@@ -34,7 +35,7 @@ export class Game {
 
   // ---- settings, size, input ------------------------------------------------------------------
   private settings(): void { const s = this.store.s.settings; this.sound.volumes(s.sound, s.music); this.stage.calm = s.calm; const low = ((navigator as { deviceMemory?: number }).deviceMemory ?? 8) <= 4, q = s.quality >= 0 ? s.quality : low ? 1 : 2; if (q !== this.stage.quality) { this.stage.quality = q; this.squeeze = 1; this.frames.length = 0; this.fit(); } }
-  private fit(): void { if (innerWidth && innerHeight) this.stage.resize(innerWidth, innerHeight, devicePixelRatio, this.squeeze); this.drawn = 0; }
+  private fit(): void { if (innerWidth && innerHeight) this.stage.resize(innerWidth, innerHeight, devicePixelRatio, this.squeeze * SHARE[this.held]); this.drawn = 0; }
   private listen(): void {
     addEventListener('resize', () => this.fit()); for (const k of ['touchmove', 'gesturestart']) document.addEventListener(k, (e) => { if (!(e.target as HTMLElement).closest('.body')) e.preventDefault(); }, { passive: false }); addEventListener('contextmenu', (e) => e.preventDefault());
     document.addEventListener('visibilitychange', () => { if (document.hidden) { this.sound.sleep(true); if (this.state === 'play') this.pause(); } else { this.sound.sleep(false); this.last = performance.now(); } });
@@ -155,7 +156,7 @@ export class Game {
   }
   /** Sixty pictures a second are enough: a 120 Hz screen gets every other one, and the phone stays cool. A picture that stands still is drawn ten times a second. */
   private frame(now: number): void {
-    requestAnimationFrame((x) => this.frame(x)); if (now - this.last < 10.5) return; const raw = (now - this.last) / 1000, dt = Math.max(0.001, Math.min(0.05, raw)); this.last = now; if (document.hidden) return; const r = this.run, stop = this.paused || this.sheetFor === 'lost'; if (!stop) this.clock += dt; this.pace(raw); let sim = dt;
+    requestAnimationFrame((x) => this.frame(x)); const d = now - this.beat; this.beat = now; this.quick += ((d < 12 ? 1 : 0) - this.quick) * 0.02; if (now - this.last < (this.sparing ? 20.5 : 10.5)) return; const raw = (now - this.last) / 1000, dt = Math.max(0.001, Math.min(0.05, raw)); this.last = now; if (document.hidden) return; const r = this.run, stop = this.paused || this.sheetFor === 'lost'; if (!stop) this.clock += dt; this.pace(raw); if (!stop && now - this.felt > 12000) { this.felt = now; void this.feel(); } let sim = dt;
     if (this.queue.length && !stop) { const due = this.queue.filter((q) => q.at <= this.clock); if (due.length) { this.queue = this.queue.filter((q) => q.at > this.clock); for (const q of due) q.f(); } }
     if (this.state === 'fly' && !this.stage.aloft) this.begin();
     if (r && this.state === 'play' && !stop) {
@@ -168,6 +169,10 @@ export class Game {
     const k = this.keys, vx = (k.has('arrowright') || k.has('d') ? 1 : 0) - (k.has('arrowleft') || k.has('a') ? 1 : 0), vz = (k.has('arrowup') || k.has('w') ? 1 : 0) - (k.has('arrowdown') || k.has('s') ? 1 : 0); if (vx || vz) { this.drag.mouse = false; const v = (11 * dt) / Math.hypot(vx, vz); r.aim.x = Math.max(-4.6, Math.min(4.6, r.aim.x + vx * v)); r.aim.z = Math.max(1.2, Math.min(14.2, r.aim.z + vz * v)); return; }
     if (this.drag.mouse && r.phase !== 'leap' && r.phase !== 'card') { const sky = r.phase === 'dragon', p = sky ? this.stage.pickSky(this.drag.mx, this.drag.my) : this.stage.pick(this.drag.mx, this.drag.my); if (p) { r.aim.x = Math.max(-4.6, Math.min(4.6, p.x)); r.aim.z = Math.max(1.2, Math.min(14.2, sky ? p.z : p.z - r.cam)); } } void FALL_AT;
   }
+  /** Fewer pictures a second at the last step, and only on a fast screen, which can show them evenly: every third tick at 120 Hz, every second at 90. */
+  private get sparing(): boolean { return this.held === LAST && this.quick > 0.5; }
+  /** Holds back a little when the phone grows warm, before the phone does it for us, and lets go again when it cools. */
+  private async feel(): Promise<void> { if (this.store.s.settings.quality >= 0) { if (this.held) { this.held = 0; this.fit(); } return; } const h = await heat(); if (!h) return; const n = hold(this.held, h); if (n === this.held) return; this.held = n; this.frames.length = 0; this.fit(); }
   /** Drops the picture's size when the phone cannot keep up, and never puts it back up in the same sitting. */
-  private pace(raw: number): void { if (this.paused || raw > 0.25 || this.store.s.settings.quality >= 0) return; const f = this.frames; f.push(raw); if (f.length < 90) return; f.sort((a, b) => a - b); const med = f[45]; f.length = 0; if (med > 0.0215 && this.squeeze > 0.5) { this.squeeze = Math.max(0.5, this.squeeze * (med > 0.03 ? 0.72 : 0.85)); this.fit(); } }
+  private pace(raw: number): void { if (this.paused || raw > 0.25 || this.store.s.settings.quality >= 0) return; const f = this.frames; f.push(raw); if (f.length < 90) return; f.sort((a, b) => a - b); const med = f[45]; f.length = 0; if (med > (this.sparing ? 0.032 : 0.0215) && this.squeeze > 0.5) { this.squeeze = Math.max(0.5, this.squeeze * (med > (this.sparing ? 0.045 : 0.03) ? 0.72 : 0.85)); this.fit(); } }
 }

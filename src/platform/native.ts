@@ -1,5 +1,6 @@
 import { App } from '@capacitor/app';
 import { Capacitor, registerPlugin, type PluginListenerHandle } from '@capacitor/core';
+import type { Heat } from '../meta/heat.ts';
 
 /** Google Play products. Prices always come from the store; nothing is sold when the store does not list it. */
 export const PRODUCTS = { noAds: 'remove_ads', pearls: ['pearls_60', 'pearls_350'] } as const;
@@ -14,6 +15,9 @@ interface ShopPlugin {
 interface AdsPlugin { start(): Promise<void>; addListener(e: 'state', f: (s: { ready: boolean }) => void): Promise<PluginListenerHandle>; rewarded(): Promise<{ earned: boolean }>; privacy(): Promise<{ needed: boolean }>; openPrivacy(): Promise<void> }
 const Shop = registerPlugin<ShopPlugin>('Shop'), Ads = registerPlugin<AdsPlugin>('Ads');
 export const native = Capacitor.getPlatform() === 'android';
+const HeatIn = registerPlugin<{ read(): Promise<{ status: number; room?: number }> }>('Heat');
+/** How warm the phone is, or nothing where nobody can say. */
+export const heat = async (): Promise<Heat | null> => { if (!native) return null; try { const r = await HeatIn.read(); return { status: r.status, room: r.room ?? NaN }; } catch (e) { console.warn('heat', e); return null; } };
 /** Whether this build carries adverts and purchases at all. The plain build and the web do not, and nothing about them is ever drawn there. */
 export const earns = native && Capacitor.isPluginAvailable('Ads');
 
