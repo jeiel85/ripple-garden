@@ -60,6 +60,7 @@ MVC를 고른 까닭: 화면이 상태를 한 방향으로만 읽고, 바뀌는 
 | `node tools/device.mjs <시리얼> out` | 연결된 기기에서 한 판을 돌려 프레임·터치·소리·진동·뒤로 가기를 본다. 화면을 차지하므로 기기를 비우고 돌린다 |
 | `node tools/cost.mjs <시리얼 또는 주소>` | 한 장면을 그리는 데 드는 시간을 부분별로 잰다. 기기가 뜨거우면 값이 달라지니 식힌 뒤 짧게 잰다 |
 | `node tools/soak.mjs <시리얼> 20` | 봇이 판을 이어 가는 동안 15초마다 프레임·크기·온도를 적는다. 손이 닿거나 48°C가 되면 멈춘다. 앱을 먼저 앞에 띄운다 |
+| `node tools/power.mjs <무선 ADB 주소>` | 판이 도는 동안 부분을 하나씩 끄며 배터리에서 나가는 전력(W)을 잰다. 케이블을 빼야 읽힌다 |
 | `python tools/audio/make.py` | 모든 소리와 음악을 만든다 (ffmpeg 필요) |
 | `python tools/art/tex.py` · `beasts.py` | 물길 질감과 동물 모양 |
 | `node tools/art/thumbs.mjs` · `python tools/art/icon.py` | 도감 그림 / 아이콘 크기별 자르기 |
