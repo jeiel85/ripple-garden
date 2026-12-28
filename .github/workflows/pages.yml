@@ -1,0 +1,32 @@
+# Publishes the privacy policy and nothing else: the store listing needs a public address for it. The game itself is not put on the web.
+name: privacy page
+
+on:
+  push:
+    branches: [main]
+    paths: [public/privacy.html, .github/workflows/pages.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}privacy.html
+    steps:
+      - uses: actions/checkout@v4
+      - run: mkdir site && cp public/privacy.html site/
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: site }
+      - id: deploy
+        uses: actions/deploy-pages@v4

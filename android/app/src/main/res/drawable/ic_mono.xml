@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A koi inside the ring it has just drawn. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:strokeColor="#FF000000" android:strokeWidth="4.2" android:strokeLineCap="round" android:pathData="M73.5,38.2A25,25 0 1 1 64.5,31.3" />
+    <path android:fillColor="#FF000000" android:pathData="M55.5,38.5C62.5,43.5 64,53 59.5,60.5C57.800,63.300 55.300,65.200 52.600,66.400L57.800,71.600L49.800,70L44.800,75L45.600,66.600C41.5,64.5 44.200,61 46.800,58.5C51.5,54 47.200,44.5 55.5,38.5Z" />
+</vector>

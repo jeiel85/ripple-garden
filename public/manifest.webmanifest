@@ -1,0 +1,2 @@
+{ "name": "리플 가든", "short_name": "리플 가든", "description": "물결로 원을 그려 잉어 떼를 모으고, 폭포를 넘어 용이 되는 게임.", "lang": "ko", "start_url": "./", "scope": "./", "display": "fullscreen", "orientation": "any", "background_color": "#06191a", "theme_color": "#06191a", "categories": ["games"],
+  "icons": [ { "src": "icon/icon-192.png", "sizes": "192x192", "type": "image/png" }, { "src": "icon/icon-512.png", "sizes": "512x512", "type": "image/png" }, { "src": "icon/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" } ] }
