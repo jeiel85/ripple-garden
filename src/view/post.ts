@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 
 const QUAD_V = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }';
+/** Bright colour in half the memory, where the GPU can draw into it. It has no alpha, and nothing here reads any. */
+export const light = (gl: THREE.WebGLRenderer): { type: THREE.TextureDataType; format: THREE.PixelFormat } => gl.extensions.has('EXT_color_buffer_float') ? { type: THREE.UnsignedInt101111Type, format: THREE.RGBFormat } : { type: THREE.HalfFloatType, format: THREE.RGBAFormat };
 const quadGeo = new THREE.PlaneGeometry(2, 2);
 
 export interface Shock { x: number; y: number; t: number; dur: number; power: number }
@@ -45,7 +47,7 @@ export class Post {
     this.quad = new THREE.Mesh(quadGeo, this.mOut); this.quad.frustumCulled = false; this.scene.add(this.quad);
   }
   resize(w: number, h: number): void {
-    const o = { type: THREE.HalfFloatType, format: THREE.RGBAFormat, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false } as const;
+    const o = { ...light(this.gl), minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false } as const;
     this.rt?.dispose(); for (const r of [...this.down, ...this.up]) r.dispose();
     this.rt = new THREE.WebGLRenderTarget(w, h, { ...o, depthBuffer: true, samples: this.samples }); this.down = []; this.up = [];
     let a = Math.max(2, w >> 1), b = Math.max(2, h >> 1);

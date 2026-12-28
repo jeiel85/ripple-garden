@@ -8,7 +8,7 @@ import { Shoalmesh } from './koi.ts';
 import { Garden } from './garden.ts';
 import { Land } from './land.ts';
 import { MOODS, live, moodTo } from './look.ts';
-import { Post } from './post.ts';
+import { light, Post } from './post.ts';
 import { Ripples } from './ripple.ts';
 import { School } from './school.ts';
 import { dragonGate, paint } from './props.ts';
@@ -17,7 +17,7 @@ import { Water } from './water.ts';
 import { FALL_H, Paints, U, levelAt } from './wet.ts';
 
 /** The most points a picture is drawn with: more is lost on a tablet's screen, and heats it. */
-const MOST = 2.0e6;
+const MOST = 1.5e6;
 /** The river bed is painted smaller than the rest: moving water hides the difference. */
 const BED = 0.75;
 const HOME_W = 12.6, HOME_T = 53, FOV = 30, RAD = Math.PI / 180;
@@ -31,7 +31,7 @@ export class Stage {
   private t = 0; private frame = 0; private cz = 0; private cx = 0; private cy = 0; private lean = 0; private built = -99; private wake = new Ribbon(170); private loops: Loop[] = []; private drift = new Drift(); private rain = new Rain(); private swirls: { x: number; z: number; r: number; t: number; dur: number }[] = []; private shake = 0; private snap = true; private still = false; private gate!: THREE.Mesh; /** One of everything a run can show, kept so that its shaders stay compiled. */ readonly samples = new THREE.Scene();
   readonly garden: Garden; /** 1 at home, 0 on the river; between them the camera flies up over the first fall. */ home = 0; /** Whatever lies below the last fall is still there until the school is well past it. */ private behind = false; private flying = 0; private flyT = 0;
   constructor(canvas: HTMLCanvasElement) {
-    this.gl = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', alpha: false, stencil: false }); this.gl.outputColorSpace = THREE.LinearSRGBColorSpace; this.gl.autoClear = false; this.gl.info.autoReset = false; this.post = new Post(this.gl); this.paints = new Paints(Math.min(4, this.gl.capabilities.getMaxAnisotropy()));
+    this.gl = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', alpha: false, stencil: false }); this.gl.outputColorSpace = THREE.LinearSRGBColorSpace; this.gl.autoClear = false; this.gl.info.autoReset = false; this.post = new Post(this.gl); this.paints = new Paints(Math.min(2, this.gl.capabilities.getMaxAnisotropy()));
     U.tNoise.value = this.paints.get('noise', { srgb: false }); this.rip = new Ripples(); this.land = new Land(this.paints); this.school = new School(this.koi, this.rip, this.fx); this.actors = new Actors(this.over, this.under, this.fx, this.rip); this.garden = new Garden(this); this.sun = new THREE.WebGLRenderTarget(1024, 1536, { type: THREE.HalfFloatType, format: THREE.RedFormat, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }); U.tShade.value = this.sun.texture;
     this.over.add(this.water.group, this.koi.air, this.fx.mesh, this.wake.mesh, this.drift.mesh, this.rain.mesh); this.under.add(this.koi.dark, this.koi.body); this.wake.mesh.visible = false; for (let i = 0; i < 4; i++) { const r = new Ribbon(260, true); r.mesh.visible = false; this.over.add(r.mesh); this.loops.push({ r, pts: [], t: 1, dur: 1, k: 1, y: 0 }); } moodTo(MOODS[0], 1);
   }
@@ -45,7 +45,7 @@ export class Stage {
   /** `squeeze` comes after the ceiling: on a sharp screen a smaller share of the uncapped size would still be the ceiling, and change nothing. */
   resize(w: number, h: number, dpr: number, squeeze = 1): void {
     this.w = w; this.h = h; const d = Math.max(0.6, Math.min(dpr, [1, 1.5, 2][this.quality], Math.sqrt(MOST / (w * h))) * squeeze), W = Math.max(2, Math.round(w * d)), H = Math.max(2, Math.round(h * d)); this.post.samples = [0, 2, dpr > 1.4 ? 2 : 4][this.quality]; this.gl.setPixelRatio(1); this.gl.setSize(W, H, false); this.post.resize(W, H); this.rt?.depthTexture?.dispose(); this.rt?.dispose();
-    const bw = Math.round(W * BED), bh = Math.round(H * BED); this.rt = new THREE.WebGLRenderTarget(bw, bh, { type: THREE.HalfFloatType, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: true, depthTexture: new THREE.DepthTexture(bw, bh, THREE.UnsignedIntType) }); this.water.u.tUnder.value = this.rt.texture; this.water.u.tDepth.value = this.rt.depthTexture; this.water.u.uPx.value.set(1 / W, 1 / H); this.cam.aspect = W / H;
+    const bw = Math.round(W * BED), bh = Math.round(H * BED); this.rt = new THREE.WebGLRenderTarget(bw, bh, { ...light(this.gl), minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: true, depthTexture: new THREE.DepthTexture(bw, bh, THREE.UnsignedIntType) }); this.water.u.tUnder.value = this.rt.texture; this.water.u.tDepth.value = this.rt.depthTexture; this.water.u.uPx.value.set(1 / W, 1 / H); this.cam.aspect = W / H;
   }
   build(run: Run): void { const s = run.stage; this.behind = true; this.land.keep(s - 1, s + 1); this.water.keep(s - 1, s + 1); this.land.enliven(s, run as unknown as Reach); this.water.build(s); if (!this.land.chunks.has(s + 1)) this.land.build(s + 1); this.water.build(s + 1); this.gate.visible = s === 5; const G = fallZ(5) + 2.1; this.gate.position.set(0, levelAt(G) - 0.2, -G); this.actors.lamps.build(s, MOODS[s].lamps > 0); if (s < 5) this.actors.lamps.build(s + 1, MOODS[s + 1].lamps > 0); this.built = s; }
   /** Lays the reach after next while the cards are up, so that choosing one does not make the river stutter. */

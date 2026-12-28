@@ -42,7 +42,10 @@ def stones():
         dome = np.sqrt(np.clip(1 - (1 - np.clip(edge, 0, 1)) ** 2, 0, 1)) * keep[i]; col = pal[r.integers(0, len(pal), k)] * r.uniform(.72, 1.18, (k, 1)); ang = r.uniform(0, 3.14, k)
         y, x = np.mgrid[0:n, 0:n] / n; band = np.sin((x * np.cos(ang[i]) + y * np.sin(ang[i])) * 260 * r.uniform(.5, 1.4, k)[i] + mid_ * 14) * .5 + .5; vein = r.random(k)[i] < .3
         c = col[i] * (.8 + .34 * fine[..., None] + .16 * (band * vein)[..., None] + .22 * (mid_[..., None] - .5)); h = base + dome * (top - base) * size[i] + fine * .02; on = (dome > .02) & (h > H); a = smooth(.0, .22, dome)[..., None] * on[..., None]; C = lerp(C, c, a); H = np.where(on, h, H)
-    ao = np.clip((H - gaussian_filter(H, 9, mode='wrap')) * 1.7 + .82, .28, 1.12); C = C * ao[..., None]; save('stones', C); save('stones_n', normal(gaussian_filter(H, .8, mode='wrap'), 26), q=90)
+    ao = np.clip((H - gaussian_filter(H, 9, mode='wrap')) * 1.7 + .82, .28, 1.12); C = C * ao[..., None]
+    # The light on every stone is painted in, so the river bed costs one picture instead of two: colour with its relief, and height in alpha.
+    N = normal(gaussian_filter(H, .8, mode='wrap'), 26); nx, nz = (N[..., 0] - .5) * 1.7, -(N[..., 1] - .5) * 1.7; sun = np.array((-.4, .85, .2)); sun = sun / np.linalg.norm(sun)
+    lit = np.clip((nx * sun[0] + sun[1] + nz * sun[2]) / np.sqrt(nx * nx + nz * nz + 1) / sun[1], .3, 1.6); save('stones', (np.clip(C, 0, 1) ** 2.2 * lit[..., None]) ** (1 / 2.2), .35 + .65 * np.clip(H, 0, 1))
 
 def ground():
     n = 512; blades = np.zeros((n, n), np.float32); r = np.random.default_rng(5); im = Image.new('L', (n * 2, n * 2), 0); d = ImageDraw.Draw(im)

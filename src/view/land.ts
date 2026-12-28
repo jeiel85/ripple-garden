@@ -41,18 +41,15 @@ export interface Chunk { group: THREE.Group; air: THREE.Group; sunk: THREE.Group
 export class Land {
   readonly group = new THREE.Group(); readonly casters = new THREE.Scene(); private stones: THREE.BufferGeometry[]; private m: Record<string, THREE.ShaderMaterial>; private d: Record<string, THREE.ShaderMaterial>; chunks = new Map<number, Chunk>(); private quadG = new THREE.PlaneGeometry(1, 1); private tuftG: THREE.BufferGeometry; private trunkG: THREE.BufferGeometry[]; private padG: THREE.BufferGeometry;
   constructor(p: Paints) {
-    const t = { tStone: { value: p.get('stones') }, tStoneN: { value: p.get('stones_n', { srgb: false }) }, tGrass: { value: p.get('grass') }, tMoss: { value: p.get('moss') }, tRock: { value: p.get('rock') }, tRockN: { value: p.get('rock_n', { srgb: false }) }, tLeaf: { value: p.get('leaves', { repeat: false }) }, uGrassT: { value: live.grass }, uBedT: { value: live.bed } };
-    const tx = 'uniform sampler2D tStone, tStoneN, tGrass, tMoss, tRock, tRockN, tLeaf; uniform vec3 uGrassT, uBedT;';
+    const t = { tStone: { value: p.get('stones') }, tGrass: { value: p.get('grass') }, tMoss: { value: p.get('moss') }, tRock: { value: p.get('rock') }, tRockN: { value: p.get('rock_n', { srgb: false }) }, tLeaf: { value: p.get('leaves', { repeat: false }) }, uGrassT: { value: live.grass }, uBedT: { value: live.bed } };
+    const tx = 'uniform sampler2D tStone, tGrass, tMoss, tRock, tRockN, tLeaf; uniform vec3 uGrassT, uBedT;';
     // Three grounds: BED is always under water and has no grass, DRY is always above it and has no stones or moving light, and the shore between has both.
     const ground = `${tx} varying vec3 vW, vN; void main(){ vec2 q = vW.xz; float up = vW.y - level(vW.z + .001), hgt = 0., sl = 1., g = 1.; vec4 ns = texture2D(tNoise, q*.05), nf = texture2D(tNoise, q*.23); vec3 n = normalize(vN), alb = vec3(0.);
 #ifndef DRY
-      vec2 a = q*.155; vec3 st = texture2D(tStone, a).rgb, sn = texture2D(tStoneN, a).rgb; hgt = sn.b; vec3 silt = mix(vec3(.17,.15,.10), vec3(.30,.26,.17), nf.r)*(.8 + .4*texture2D(tNoise, q*1.7).g); sl = smoothstep(.50, .60, ns.r + (nf.g - .5)*.25 - hgt*.12); alb = mix(st*1.15, silt, sl*.85)*uBedT; alb = mix(alb, texture2D(tMoss, q*.3).rgb*.9*uGrassT, smoothstep(.54, .64, ns.g)*.55*(1. - hgt*.6)*step(up, .1)); g = 0.;
+      vec2 a = q*.155; vec4 st = texture2D(tStone, a); hgt = (st.a - .35)/.65; vec3 silt = mix(vec3(.17,.15,.10), vec3(.30,.26,.17), nf.r)*(.8 + .4*texture2D(tNoise, q*1.7).g); sl = smoothstep(.50, .60, ns.r + (nf.g - .5)*.25 - hgt*.12); alb = mix(st.rgb*1.15, silt, sl*.85)*uBedT; alb = mix(alb, texture2D(tMoss, q*.3).rgb*.9*uGrassT, smoothstep(.54, .64, ns.g)*.55*(1. - hgt*.6)*step(up, .1)); g = 0.;
 #endif
 #ifndef BED
       vec3 gr = mix(texture2D(tGrass, q*.23).rgb, texture2D(tMoss, q*.27).rgb, smoothstep(.45, .6, ns.g))*uGrassT; gr = mix(gr, vec3(.20,.14,.085)*(.6 + nf.r), smoothstep(.56, .68, ns.b)*.6); g = smoothstep(.10, .30, up + (nf.r - .5)*.5 - hgt*.12); alb = mix(alb, gr, g);
-#endif
-#ifndef DRY
-      n = normalize(vN + vec3(sn.r - .5, 0., -(sn.g - .5))*(1.7*(1. - sl*.7)*(1. - g)));
 #endif
       gl_FragColor = vec4(solid(alb, n, vW, .12*(1. - g), mix(.55 + hgt*.6, 1., g), .15*g), 1.); }`, onGround = 'varying vec3 vW, vN; void main(){ vW = position; vN = normal; gl_Position = projectionMatrix*viewMatrix*vec4(position, 1.); }';
     const rock = `${tx} varying vec3 vW, vN, vL; varying vec4 vI; void main(){ vec3 n = normalize(vN), an = abs(n); an /= an.x + an.y + an.z; float k = .42; vec3 q = vL*k + vI.x*3.; vec3 c = texture2D(tRock, q.xz).rgb*an.y + texture2D(tRock, q.xy).rgb*an.z + texture2D(tRock, q.zy).rgb*an.x; vec3 m = (texture2D(tRockN, q.xz).rgb*an.y + texture2D(tRockN, q.xy).rgb*an.z + texture2D(tRockN, q.zy).rgb*an.x) - vec3(.5,.5,0.); n = normalize(n + vec3(m.x, 0., m.y)*1.1);
