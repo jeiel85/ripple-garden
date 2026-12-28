@@ -38,8 +38,9 @@ export class Stage {
     const s = this.samples, dot = new THREE.PlaneGeometry(0.01, 0.01); s.add(this.actors.samples()); for (const m of this.land.materials()) s.add(new THREE.Mesh(dot, m));
     await Promise.race([Promise.all([this.over, this.under, this.sky.scene, s].map((x) => this.gl.compileAsync(x, this.cam))), new Promise((r) => setTimeout(r, 6000))]);
   }
-  resize(w: number, h: number, dpr: number): void {
-    this.w = w; this.h = h; const d = Math.min(dpr, [1, 1.5, 2][this.quality]), W = Math.max(2, Math.round(w * d)), H = Math.max(2, Math.round(h * d)); this.post.samples = [0, 2, 4][this.quality]; this.gl.setPixelRatio(1); this.gl.setSize(W, H, false); this.post.resize(W, H); this.rt?.depthTexture?.dispose(); this.rt?.dispose();
+  /** `squeeze` comes after the ceiling: on a sharp screen a smaller share of the uncapped size would still be the ceiling, and change nothing. */
+  resize(w: number, h: number, dpr: number, squeeze = 1): void {
+    this.w = w; this.h = h; const d = Math.max(0.6, Math.min(dpr, [1, 1.5, 2][this.quality]) * squeeze), W = Math.max(2, Math.round(w * d)), H = Math.max(2, Math.round(h * d)); this.post.samples = [0, 2, 4][this.quality]; this.gl.setPixelRatio(1); this.gl.setSize(W, H, false); this.post.resize(W, H); this.rt?.depthTexture?.dispose(); this.rt?.dispose();
     this.rt = new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: true, depthTexture: new THREE.DepthTexture(W, H, THREE.UnsignedIntType) }); this.water.u.tUnder.value = this.rt.texture; this.water.u.tDepth.value = this.rt.depthTexture; this.water.u.uPx.value.set(1 / W, 1 / H); this.cam.aspect = W / H;
   }
   build(run: Run): void { const s = run.stage; this.behind = true; this.land.keep(s - 1, s + 1); this.water.keep(s - 1, s + 1); if (!this.land.chunks.has(s) || !(this.land.chunks.get(s)!.live)) this.land.build(s, run as unknown as Reach); this.water.build(s); if (!this.land.chunks.has(s + 1)) this.land.build(s + 1, null); this.water.build(s + 1); this.gate.visible = s === 5; const G = fallZ(5) + 2.1; this.gate.position.set(0, levelAt(G) - 0.2, -G); this.actors.lamps.build(s, MOODS[s].lamps > 0); if (s < 5) this.actors.lamps.build(s + 1, MOODS[s + 1].lamps > 0); this.built = s; }

@@ -34,7 +34,7 @@ export class Game {
 
   // ---- settings, size, input ------------------------------------------------------------------
   private settings(): void { const s = this.store.s.settings; this.sound.volumes(s.sound, s.music); this.stage.calm = s.calm; const low = ((navigator as { deviceMemory?: number }).deviceMemory ?? 8) <= 4, q = s.quality >= 0 ? s.quality : low ? 1 : 2; if (q !== this.stage.quality) { this.stage.quality = q; this.squeeze = 1; this.frames.length = 0; this.fit(); } }
-  private fit(): void { if (innerWidth && innerHeight) this.stage.resize(innerWidth, innerHeight, Math.max(0.6, devicePixelRatio * this.squeeze)); }
+  private fit(): void { if (innerWidth && innerHeight) this.stage.resize(innerWidth, innerHeight, devicePixelRatio, this.squeeze); }
   private listen(): void {
     addEventListener('resize', () => this.fit()); for (const k of ['touchmove', 'gesturestart']) document.addEventListener(k, (e) => { if (!(e.target as HTMLElement).closest('.body')) e.preventDefault(); }, { passive: false }); addEventListener('contextmenu', (e) => e.preventDefault());
     document.addEventListener('visibilitychange', () => { if (document.hidden) { this.sound.sleep(true); if (this.state === 'play') this.pause(); } else { this.sound.sleep(false); this.last = performance.now(); } });
