@@ -4,7 +4,7 @@
   "private": true,
   "description": "Lead a school of koi with ripples, up the river and over the falls, until it becomes a dragon.",
   "type": "module",
-  "license": "MIT",
+  "license": "SEE LICENSE IN LICENSE",
   "engines": { "node": ">=22.18" },
   "scripts": {
     "dev": "vite --port 3188 --strictPort",

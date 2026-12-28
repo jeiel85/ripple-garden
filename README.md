@@ -68,4 +68,6 @@ MVC를 고른 까닭: 화면이 상태를 한 방향으로만 읽고, 바뀌는 
 
 그림과 소리의 규칙은 [docs/STYLE.md](docs/STYLE.md), 남은 일은 [BACKLOG.md](BACKLOG.md), 결정은 [DECISIONS.md](DECISIONS.md)에 있다.
 
+저장소는 개발 과정을 보여 주려고 공개한 것이며 오픈소스가 아니다. 모든 권리 보유: [LICENSE](LICENSE). 출시에 쓰는 글과 그림은 [docs/PLAY_RELEASE.md](docs/PLAY_RELEASE.md)에 정리했다.
+
 글꼴: Hahmlet, Pretendard (SIL OFL 1.1). 엔진: three.js, Capacitor (MIT).

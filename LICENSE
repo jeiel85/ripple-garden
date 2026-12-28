@@ -1,0 +1,49 @@
+리플 가든 (Ripple Garden)
+Copyright (c) 2026 EL Studio (jeiel85). All rights reserved.
+
+이 저장소는 개발 과정을 보여 주려고 공개한 것이며 오픈소스가 아닙니다.
+코드, 그림, 소리, 글, 게임 이름과 아이콘을 포함한 모든 내용의 권리는 저작권자에게 있습니다.
+
+서면 허락 없이 할 수 없는 것
+1. 전부 또는 일부를 복제, 수정, 번역, 배포, 판매, 대여하는 것.
+2. 이 저장소나 여기서 빌드한 앱을 이름·그림·광고를 바꾼 것까지 포함해 앱 스토어나
+   사이트에 올리는 것.
+3. 코드, 그림, 소리, 글을 상업적이든 아니든 다른 작품에 쓰는 것.
+4. 이 저장소의 내용을 기계 학습 모델의 학습 데이터로 쓰는 것.
+5. 게임 이름, 아이콘, "EL Studio"를 써서 공식 앱이거나 관련이 있는 것처럼 보이게 하는 것.
+
+허락하는 것
+1. GitHub 이용약관이 정한 범위에서 이 저장소를 보고 GitHub 안에서 포크하는 것.
+2. 공식 배포판을 하는 모습을 담은 스크린샷·영상·방송·리뷰를 올리는 것(수익 창출 포함).
+
+제3자 구성 요소
+라이브러리, 글꼴 등 제3자 구성 요소는 각자의 라이선스를 따르며, 이 파일은 그 조건을
+바꾸지 않습니다. 법이 허용하는 이용(인용 등)도 막지 않습니다.
+
+허락 문의: https://github.com/jeiel85/ripple-garden/issues
+
+----------------------------------------------------------------------
+
+This repository is public to show how the game is made. It is NOT open source.
+All rights in the code, art, audio, text, game name, and icon are reserved.
+
+Without prior written permission you may not:
+1. copy, modify, translate, distribute, sell, or rent any part of it;
+2. publish this project or an app built from it, including renamed, re-skinned, or
+   re-monetized versions, on any app store or website;
+3. use its code, art, audio, or text in another work, commercial or not;
+4. use its contents as training data for machine learning models;
+5. use the game name, icon, or "EL Studio" to suggest an official app or affiliation.
+
+Permitted: viewing and forking this repository on GitHub to the extent the GitHub Terms
+of Service allow, and posting screenshots, videos, streams, and reviews of the official
+releases, including monetized ones.
+
+Third-party components (libraries, fonts, and so on) remain under their own licenses.
+Nothing here limits uses that the law permits.
+
+Permission requests: https://github.com/jeiel85/ripple-garden/issues
+
+THE SOFTWARE AND CONTENT ARE PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED. IN NO EVENT SHALL THE COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR
+OTHER LIABILITY ARISING FROM THE USE OF THE SOFTWARE OR CONTENT.
