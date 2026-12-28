@@ -33,6 +33,8 @@ export class Actors {
     this.frame++; for (const f of foes) { if (f.z > cam + 24) continue; let a = this.live.get(f.id); if (!a) { a = this.make(f); this.live.set(f.id, a); this.over.add(a.over); this.under.add(a.under); if (a.mark) { a.mark.mesh.visible = false; this.over.add(a.mark.mesh); } } a.seen = this.frame; a.pose(f, dt, t); const fade = f.st === 'gone' ? 1 - ss(1.4, 2.8, f.t) : 1; for (const m of a.m) if (m.uniforms.uFade) m.uniforms.uFade.value = fade; }
     for (const [k, a] of this.live) if (a.seen !== this.frame) { this.free(a); this.live.delete(k); }
   }
+  /** One of every animal, never shown. Holding on to them keeps their shaders alive, so that the first heron of a run costs nothing. */
+  samples(): THREE.Group { const g = new THREE.Group(); (['heron', 'cat', 'otter', 'net', 'log', 'bear'] as const).forEach((k, i) => { const a = this.make({ id: -1 - i, k, x: 0, z: 5, st: 'wait', t: 0, tx: 0, tz: 0, hits: 0, side: 1, held: 0, hp: 1, seed: 0.5 }); g.add(a.over, a.under); for (const m of [a.mark, a.marks2]) if (m) g.add(m.mesh); }); return g; }
   private part(a: Act, name: string | THREE.BufferGeometry, m: THREE.ShaderMaterial, to: THREE.Object3D): THREE.Mesh { const e = new THREE.Mesh(typeof name === 'string' ? this.g[name] : name, m); e.frustumCulled = false; to.add(e); if (!a.m.includes(m)) a.m.push(m); return e; }
   private make(f: Foe): Act {
     const a: Act = { k: f.k, id: f.id, over: new THREE.Group(), under: new THREE.Group(), mark: f.k === 'heron' || f.k === 'bear' ? new Mark(false) : f.k === 'cat' ? new Mark(true) : null, seen: 0, m: [], pose: () => {}, mem: {} }; const lv = (z: number): number => levelAt(z), M = a.mem;
