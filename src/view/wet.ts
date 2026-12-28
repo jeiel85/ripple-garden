@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { SPAN } from '../sim/river.ts';
 
 /** Height of every fall. The river is a staircase: its level depends only on how far up you are. */
-export const FALL_H = 4.2;
+export const FALL_H = 6;
 export const levelAt = (simZ: number): number => FALL_H * Math.floor(simZ / SPAN + 1e-6);
 export const LAMPS = 6;
 const v3 = (x = 0, y = 0, z = 0): { value: THREE.Vector3 } => ({ value: new THREE.Vector3(x, y, z) });
@@ -45,7 +45,7 @@ vec3 solid(vec3 alb, vec3 n, vec3 w, float gloss, float ao, float thin){
   float d = level(w.z) - w.y, wet = smoothstep(-.12, .02, d), sh = shade(w); vec3 V = normalize(cameraPosition - w); alb = mix(alb, alb*alb*.8 + alb*.22, wet*.75); gloss = max(gloss, wet*.6*step(d, .03));
   float nl = max(dot(n, uSun), 0.), wrap = max((dot(n, uSun) + thin)/(1. + thin), 0.); float cau = d > .02 ? .62 + caustic(w.xz, d) : 1.; vec3 sun = uSunCol*sh*cau;
   vec3 c = alb*(sun*mix(nl, wrap, thin) + mix(uGround, uSky, n.y*.5 + .5)*ao + lamps(w, n)); vec3 H = normalize(uSun + V); c += uSunCol*sh*gloss*pow(max(dot(n, H), 0.), 48.)*.7 + uSky*gloss*pow(1. - max(dot(n, V), 0.), 4.)*.5;
-  if(d > 0.) c = submerge(c, d); return misty(c, w);
+  return d > .03 ? submerge(c, d) : misty(c, w);
 }
 `;
 export const mat = (vertex: string, fragment: string, uniforms: Record<string, THREE.IUniform> = {}, o: Partial<THREE.ShaderMaterialParameters> = {}): THREE.ShaderMaterial => new THREE.ShaderMaterial({ vertexShader: HEAD + vertex, fragmentShader: HEAD + SOLID + fragment, uniforms: { ...U, ...uniforms }, ...o });
