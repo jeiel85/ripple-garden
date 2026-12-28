@@ -57,6 +57,7 @@ MVC를 고른 까닭: 화면이 상태를 한 방향으로만 읽고, 바뀌는 
 | `node tools/bots.ts 40 1 okay` | 실력별 봇이 판을 돌려 승률·떼·수입을 잰다 |
 | `node tools/career.ts okay 80` | 판을 이어 돌려 정원·잉어·문이 열리는 속도를 잰다 |
 | `node tools/flows.mjs` | 실제 터치로 처음부터 끝까지 걸어 본다 (dev 서버 필요) |
+| `node tools/device.mjs <시리얼> out` | 연결된 기기에서 한 판을 돌려 프레임·터치·소리·진동·뒤로 가기를 본다. 화면을 차지하므로 기기를 비우고 돌린다 |
 | `python tools/audio/make.py` | 모든 소리와 음악을 만든다 (ffmpeg 필요) |
 | `python tools/art/tex.py` · `beasts.py` | 물길 질감과 동물 모양 |
 | `node tools/art/thumbs.mjs` · `python tools/art/icon.py` | 도감 그림 / 아이콘 크기별 자르기 |
