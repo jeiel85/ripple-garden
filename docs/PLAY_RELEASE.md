@@ -1,14 +1,14 @@
 # Play 출시
 
-**아직 아무것도 올리지 않았다.** 푸시, main 합치기, Play 업로드와 제출은 사용자가 정한 뒤에 한다.
+**Play에는 아직 올리지 않았다.** 아래 예약에서 비공개 테스트까지 낸다. 정식 출시, 광고·결제 켜기, 이름·패키지 변경은 사용자가 따로 정한다.
 
-## 정한 것과 남은 것
+## 정한 것
 
 - [x] 광고·결제 없이 낸다(2026-12-28 사용자 결정, D-040 그대로). 빌드는 `plain`, 아래 글과 신고 내용도 그 기준이다. 나중에 켜면 "켜면 바꿀 곳"을 함께 고친다.
 - [x] Play Console(EL Studio)에 `com.jeiel85.ripplegarden` 앱이 **없다**(2026-12-28 확인: 콘솔 검색 0건, API도 Package not found). 새로 만들어야 한다.
-- [ ] 새 앱 자리. 2026-12-28에 "새 앱 생성의 주간 한도에 도달했습니다"로 막혔고, 이미 예약된 다섯 게임(12-31, 1-4)이 앞에 있다. 이 게임의 차례는 사용자가 정한다.
-- [ ] 개인정보처리방침 주소. 앱 신고에 공개 주소가 있어야 하는데 이 저장소는 GitHub Pages가 꺼져 있다. main에 합치고 Pages를 켜야 `https://jeiel85.github.io/ripple-garden/privacy.html`이 생긴다.
-- [ ] 올릴 트랙. 새 앱은 비공개 테스트부터다. 정식 출시라면 게임제작업 등록을 마쳤는지 먼저 확인한다.
+- [x] 새 앱 자리: 2027-01-04 10:00 예약에서 미끼·때 빼고 광내고·눈썰매·알까기·장단 다음, 맨 뒤(2026-12-28 사용자 결정). 앱 만들기부터 비공개 테스트 제출까지 하고, 주간 한도에 걸리면 멈춘다.
+- [x] 개인정보처리방침 주소: `https://jeiel85.github.io/ripple-garden/privacy.html`. `.github/workflows/pages.yml`이 `public/privacy.html` 하나만 내보낸다. 게임은 웹에 올리지 않는다.
+- [x] 올릴 트랙: 비공개 테스트(`alpha`). 정식 출시는 정하지 않았고, 게임제작업 등록을 마쳤는지 먼저 확인한다.
 
 ## 순서
 
@@ -25,7 +25,7 @@
 | 유형 / 카테고리 / 가격 | 게임 / 아케이드 / 무료 |
 | 스토어 글 | `store/listing/ko-KR.md` · `en-US.md`, 출시 노트 `notes-ko.txt` · `notes-en.txt` |
 | 그림 | 아이콘 `public/icon/icon-512.png`, 그래픽 `store/feature-ko.png` · `feature-en.png`(1024×500), 화면 `store/screenshots/ko` · `en`(1080×1920, 번호가 올리는 순서) |
-| 개인정보처리방침 | 원본 `public/privacy.html`, 주소는 위 남은 것 참고 |
+| 개인정보처리방침 | `https://jeiel85.github.io/ripple-garden/privacy.html`(원본 `public/privacy.html`) |
 | 광고 / 광고 ID | 없음 / 사용 안 함 |
 | 앱 액세스 권한 | 모든 기능을 제한 없이 이용 가능 |
 | 데이터 보안 | 수집·공유하는 데이터 없음 |
