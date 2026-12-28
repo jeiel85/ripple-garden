@@ -47,11 +47,11 @@ export class Stage {
     this.w = w; this.h = h; const d = Math.max(0.6, Math.min(dpr, [1, 1.5, 2][this.quality], Math.sqrt(MOST / (w * h))) * squeeze), W = Math.max(2, Math.round(w * d)), H = Math.max(2, Math.round(h * d)); this.post.samples = [0, 2, dpr > 1.4 ? 2 : 4][this.quality]; this.gl.setPixelRatio(1); this.gl.setSize(W, H, false); this.post.resize(W, H); this.rt?.depthTexture?.dispose(); this.rt?.dispose();
     const bw = Math.round(W * BED), bh = Math.round(H * BED); this.rt = new THREE.WebGLRenderTarget(bw, bh, { type: THREE.HalfFloatType, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: true, depthTexture: new THREE.DepthTexture(bw, bh, THREE.UnsignedIntType) }); this.water.u.tUnder.value = this.rt.texture; this.water.u.tDepth.value = this.rt.depthTexture; this.water.u.uPx.value.set(1 / W, 1 / H); this.cam.aspect = W / H;
   }
-  build(run: Run): void { const s = run.stage; this.behind = true; this.land.keep(s - 1, s + 1); this.water.keep(s - 1, s + 1); if (!this.land.chunks.has(s) || !(this.land.chunks.get(s)!.live)) this.land.build(s, run as unknown as Reach); this.water.build(s); if (!this.land.chunks.has(s + 1)) this.land.build(s + 1, null); this.water.build(s + 1); this.gate.visible = s === 5; const G = fallZ(5) + 2.1; this.gate.position.set(0, levelAt(G) - 0.2, -G); this.actors.lamps.build(s, MOODS[s].lamps > 0); if (s < 5) this.actors.lamps.build(s + 1, MOODS[s + 1].lamps > 0); this.built = s; }
+  build(run: Run): void { const s = run.stage; this.behind = true; this.land.keep(s - 1, s + 1); this.water.keep(s - 1, s + 1); this.land.enliven(s, run as unknown as Reach); this.water.build(s); if (!this.land.chunks.has(s + 1)) this.land.build(s + 1); this.water.build(s + 1); this.gate.visible = s === 5; const G = fallZ(5) + 2.1; this.gate.position.set(0, levelAt(G) - 0.2, -G); this.actors.lamps.build(s, MOODS[s].lamps > 0); if (s < 5) this.actors.lamps.build(s + 1, MOODS[s + 1].lamps > 0); this.built = s; }
   /** Lays the reach after next while the cards are up, so that choosing one does not make the river stutter. */
-  ready(stage: number): void { if (!this.land.chunks.has(stage)) this.land.build(stage, null); }
+  ready(stage: number): void { if (!this.land.chunks.has(stage)) this.land.build(stage); }
   /** Forgets the last run. */
-  reset(): void { this.school.clear(); this.actors.clear(); this.built = -99; this.snap = true; this.lean = 0; this.land.keep(-1, -1); for (const l of this.loops) { l.t = l.dur = 1; l.r.mesh.visible = false; } this.swirls.length = 0; }
+  reset(to = -1): void { this.school.clear(); this.actors.clear(); this.built = -99; this.snap = true; this.lean = 0; this.land.keep(-1, to); for (const l of this.loops) { l.t = l.dur = 1; l.r.mesh.visible = false; } this.swirls.length = 0; }
   kick(n: number): void { this.shake = Math.min(1, Math.max(this.shake, n)); }
   shock(x: number, z: number, power: number, dur = 0.6): void { const p = this.screen(x, z); this.post.shocks.push({ x: p.x / this.w, y: 1 - p.y / this.h, t: 0, dur, power }); }
 
@@ -99,7 +99,7 @@ export class Stage {
   /** Goes home. */
   goHome(): void { this.reset(); this.home = 1; this.behind = false; this.focus = null; this.low = 0; this.hz = -13.4; this.hx = 0; this.hw = HOME_W; this.flying = 0; this.garden.show(true); if (this.garden.levels) this.garden.build(this.garden.levels); moodTo(this.garden.mood, 1); }
   /** Leaves home: the camera goes with the school, up over the first fall. */
-  depart(run: Run, sec: number): void { this.reset(); this.home = 1; this.behind = false; this.flying = sec; this.flyT = 0; this.build(run); }
+  depart(run: Run, sec: number): void { this.reset(0); this.home = 1; this.behind = false; this.flying = sec; this.flyT = 0; this.build(run); }
   /** Starts on the river at once. */
   cut(): void { this.reset(); this.home = 0; this.flying = 0; this.garden.show(true); if (this.garden.levels) this.garden.build(this.garden.levels); }
   get aloft(): boolean { return this.flying > 0; }
