@@ -24,7 +24,7 @@ export class School {
   }
   /** One school for the picture: followers, drifting shoals, and those just lost. */
   update(run: Run, dt: number, t: number, over: { x: number; z: number }): void {
-    this.frame++; const K = this.mesh, n = run.n, leap = run.phase === 'leap', F = fallZ(run.stage), lv = levelAt(F - 1), when = leap ? new Map(run.leaps().map((l) => [l.id, l] as const)) : null; void over; K.begin(); const stride = Math.max(5, Math.round(n / 14));
+    this.frame++; const n = run.n, leap = run.phase === 'leap', F = fallZ(run.stage), lv = levelAt(F - 1), when = leap ? new Map(run.leaps().map((l) => [l.id, l] as const)) : null; void over; const stride = Math.max(5, Math.round(n / 14));
     for (let i = 0; i < n; i++) {
       const f = run.fish[i], s: Slot = run.slot(i); let b = this.bodies.get(f.id); if (!b) { b = this.body(s.x, s.z, Math.atan2(s.dz, s.dx), f.look, f.seed, f.named ? 1.35 : 1); this.bodies.set(f.id, b); } b.seen = this.frame; b.size = f.named ? 1.35 : 1; b.look = f.look; const L = when?.get(f.id);
       if (L) { this.jump(b, L.at, L.ok, run.pt, f.id, F, lv, run.lead.x, t, dt); continue; }
@@ -33,7 +33,7 @@ export class School {
     }
     for (const q of run.shoals) { if (q.z > run.cam + 24) continue; const m = q.named >= 0 ? 1 : q.n; for (let i = 0; i < m; i++) { const id = -(q.id * 512 + i), h = hash(q.id * 31 + i), a = t * (0.35 + h * 0.3) * (hash(q.id) > 0.5 ? 1 : -1) + h * 40, r = q.r * Math.sqrt(hash(q.id * 7 + i + 0.5)), tx = q.x + Math.cos(a) * r, tz = q.z + Math.sin(a) * r * 0.9; let b = this.bodies.get(id); if (!b) { b = this.body(tx, tz, a, q.named >= 0 ? q.named : Math.floor(hash(q.id * 13 + i) * 6), hash(q.id * 3 + i * 1.7), q.named >= 0 ? 1.35 : 0.94); this.bodies.set(id, b); } b.seen = this.frame; const e = ease(5, dt), p = q.scared > 0 ? 7 : 4; b.vx += ((tx - b.x) * p - b.vx) * e; b.vz += ((tz - b.z) * p - b.vz) * e; this.go(b, dt, b.yaw, t); this.put(b, q.named >= 0 ? 0.75 : 0); } }
     this.ghosts = this.ghosts.filter((g) => { g.t += dt; const b = g.b; if (g.mode === 'fall') { if (b.air) { b.vy -= 13 * dt; b.vz += (-1.6 - b.vz) * ease(3, dt); b.x += b.vx * dt; b.z += b.vz * dt; b.y += b.vy * dt; b.pitch -= dt * 5; b.beat += dt * 26; if (b.z > F - 0.75) b.z = F - 0.75; if (b.y < lv) { b.air = false; b.pitch = 0; this.fx.splash(b.x, lv, -b.z, 7, 2.6); this.rip.drop(b.x, b.z, 0.28, -0.3, 0.5); b.vz = -4; } } else { b.vz += (-5 - b.vz) * ease(2, dt); b.vx *= 1 - dt * 2; this.go(b, dt, -Math.PI / 2, t); } } else { const e = 1 - dt * 0.6; b.vx *= e; b.vz *= e; this.go(b, dt, b.yaw, t); if (!b.air) b.y -= dt * 0.5; } b.glow = 0; this.put(b, 0); return g.t < (g.mode === 'fall' ? 2.6 : 1.5) && Math.abs(b.x - mid(b.z)) < half(b.z) + 1.5; });
-    for (const [k, b] of this.bodies) if (b.seen !== this.frame) this.bodies.delete(k); K.end();
+    for (const [k, b] of this.bodies) if (b.seen !== this.frame) this.bodies.delete(k);
     if (!leap && run.phase !== 'card') { const L = run.lead, v = Math.hypot(L.vx, L.vz); if (v > 0.8) { this.rip.drop(L.x, L.z, 0.32, 0.075 * Math.min(1, v / 7), 0.1 * Math.min(1, v / 9)); } }
   }
   /** Steers a swimming fish one frame on; hops come down on their own. */

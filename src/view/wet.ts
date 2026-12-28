@@ -42,7 +42,7 @@ vec3 misty(vec3 c, vec3 w){ float k = uMistK*smoothstep(uMistY + 9., uMistY - 3.
 /** Anything solid: lit by sun, sky and lamps, wet and sunken below the river, dry above it. */
 export const SOLID = /* glsl */ `
 vec3 solid(vec3 alb, vec3 n, vec3 w, float gloss, float ao, float thin){
-  float d = level(w.z) - w.y, wet = smoothstep(-.12, .02, d), sh = shade(w); vec3 V = normalize(cameraPosition - w); alb = mix(alb, alb*alb*.8 + alb*.22, wet*.75); gloss = max(gloss, wet*.6*step(d, .03));
+  float d = level(w.z) - w.y, wet = smoothstep(-.12, .02, d), sh = shade(w); vec3 V = normalize(cameraPosition - w); alb = mix(alb, alb*alb*.7 + alb*.36, wet*.75); gloss = max(gloss, wet*.6*step(d, .03));
   float nl = max(dot(n, uSun), 0.), wrap = max((dot(n, uSun) + thin)/(1. + thin), 0.); float cau = d > .02 ? .62 + caustic(w.xz, d) : 1.; vec3 sun = uSunCol*sh*cau;
   vec3 c = alb*(sun*mix(nl, wrap, thin) + mix(uGround, uSky, n.y*.5 + .5)*ao + lamps(w, n)); vec3 H = normalize(uSun + V); c += uSunCol*sh*gloss*pow(max(dot(n, H), 0.), 48.)*.7 + uSky*gloss*pow(1. - max(dot(n, V), 0.), 4.)*.5;
   return d > .03 ? submerge(c, d) : misty(c, w);

@@ -4,6 +4,7 @@ import { SPAN, fallZ, mid, type Reach } from '../sim/river.ts';
 import { Actors } from './actors.ts';
 import { Drift, Motes, Rain, Ribbon } from './fx.ts';
 import { Shoalmesh } from './koi.ts';
+import { Garden } from './garden.ts';
 import { Land } from './land.ts';
 import { MOODS, live, moodTo } from './look.ts';
 import { Post } from './post.ts';
@@ -14,7 +15,7 @@ import { SKY, Sky } from './sky.ts';
 import { Water } from './water.ts';
 import { FALL_H, Paints, U, levelAt } from './wet.ts';
 
-const VIEW_W = 10.9, FOV = 30, RAD = Math.PI / 180;
+const HOME_W = 12.6, HOME_T = 53, VIEW_W = 10.9, FOV = 30, RAD = Math.PI / 180;
 const ease = (k: number, dt: number): number => 1 - Math.exp(-k * dt), smooth = (t: number): number => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); }, mix = (a: number, b: number, t: number): number => a + (b - a) * t;
 interface Loop { r: Ribbon; pts: number[]; t: number; dur: number; k: number; y: number }
 
@@ -23,10 +24,10 @@ export class Stage {
   readonly gl: THREE.WebGLRenderer; readonly post: Post; readonly paints: Paints; readonly rip: Ripples; readonly land: Land; readonly water = new Water(); readonly koi = new Shoalmesh(); readonly fx = new Motes(); readonly school: School; readonly actors: Actors; readonly sky = new Sky();
   readonly under = new THREE.Scene(); readonly over = new THREE.Scene(); readonly cam = new THREE.PerspectiveCamera(FOV, 1, 2, 90); private rt!: THREE.WebGLRenderTarget; private sun: THREE.WebGLRenderTarget; private sunCam = new THREE.OrthographicCamera(-12, 12, 18, -18, 1, 70); w = 1; h = 1; scale = 1;
   private t = 0; private frame = 0; private cz = 0; private cx = 0; private cy = 0; private lean = 0; private built = -99; private wake = new Ribbon(170); private loops: Loop[] = []; private drift = new Drift(); private rain = new Rain(); private swirls: { x: number; z: number; r: number; t: number; dur: number }[] = []; private shake = 0; private snap = true; private still = false; private gate: THREE.Mesh | null = null;
-  /** Set by the garden: takes the camera while the player is at home. */ view: ((dt: number, cam: THREE.PerspectiveCamera, asp: number) => { x: number; z: number }) | null = null;
+  readonly garden: Garden; /** 1 at home, 0 on the river; between them the camera flies up over the first fall. */ home = 0; private flying = 0; private flyT = 0;
   constructor(canvas: HTMLCanvasElement) {
     this.gl = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', alpha: false, stencil: false }); this.gl.outputColorSpace = THREE.LinearSRGBColorSpace; this.gl.autoClear = false; this.gl.info.autoReset = false; this.post = new Post(this.gl); this.paints = new Paints(Math.min(4, this.gl.capabilities.getMaxAnisotropy()));
-    U.tNoise.value = this.paints.get('noise', { srgb: false }); this.rip = new Ripples(); this.land = new Land(this.paints); this.school = new School(this.koi, this.rip, this.fx); this.actors = new Actors(this.over, this.under, this.fx, this.rip); this.sun = new THREE.WebGLRenderTarget(1024, 1536, { type: THREE.HalfFloatType, format: THREE.RedFormat, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }); U.tShade.value = this.sun.texture;
+    U.tNoise.value = this.paints.get('noise', { srgb: false }); this.rip = new Ripples(); this.land = new Land(this.paints); this.school = new School(this.koi, this.rip, this.fx); this.actors = new Actors(this.over, this.under, this.fx, this.rip); this.garden = new Garden(this); this.sun = new THREE.WebGLRenderTarget(1024, 1536, { type: THREE.HalfFloatType, format: THREE.RedFormat, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }); U.tShade.value = this.sun.texture;
     this.over.add(this.water.group, this.koi.air, this.fx.mesh, this.wake.mesh, this.drift.mesh, this.rain.mesh); this.under.add(this.koi.dark, this.koi.body); this.wake.mesh.visible = false; for (let i = 0; i < 4; i++) { const r = new Ribbon(260, true); r.mesh.visible = false; this.over.add(r.mesh); this.loops.push({ r, pts: [], t: 1, dur: 1, k: 1, y: 0 }); } moodTo(MOODS[0], 1);
   }
   async load(): Promise<void> { await Promise.all([this.paints.ready(), this.actors.load()]); this.sky.ready(this.actors, this.fx); }
@@ -34,7 +35,7 @@ export class Stage {
     this.w = w; this.h = h; const W = Math.max(2, Math.round(w * dpr * this.scale)), H = Math.max(2, Math.round(h * dpr * this.scale)); this.gl.setPixelRatio(1); this.gl.setSize(W, H, false); this.post.resize(W, H); this.rt?.depthTexture?.dispose(); this.rt?.dispose();
     this.rt = new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: true, depthTexture: new THREE.DepthTexture(W, H, THREE.UnsignedIntType) }); this.water.u.tUnder.value = this.rt.texture; this.water.u.tDepth.value = this.rt.depthTexture; this.water.u.uPx.value.set(1 / W, 1 / H); this.cam.aspect = W / H;
   }
-  build(run: Run): void { const s = run.stage, home = s === 0; this.land.keep(home ? -1 : s, s + 1); this.water.keep(s - 1, s + 1); if (!this.land.chunks.has(s) || !(this.land.chunks.get(s)!.live)) this.land.build(s, run as unknown as Reach); this.water.build(s); this.land.build(s + 1, null); this.water.build(s + 1); if (!this.gate) { this.gate = new THREE.Mesh(dragonGate(), paint({ rough: 0.4 })); this.gate.frustumCulled = false; this.over.add(this.gate); } this.gate.visible = s === 5; const G = fallZ(5) + 2.1; this.gate.position.set(0, levelAt(G) - 0.2, -G); this.actors.lamps.build(s, MOODS[s].lamps > 0); if (s < 5) this.actors.lamps.build(s + 1, MOODS[s + 1].lamps > 0); this.built = s; }
+  build(run: Run): void { const s = run.stage; this.land.keep(this.home ? -1 : s, s + 1); this.water.keep(s - 1, s + 1); if (!this.land.chunks.has(s) || !(this.land.chunks.get(s)!.live)) this.land.build(s, run as unknown as Reach); this.water.build(s); this.land.build(s + 1, null); this.water.build(s + 1); if (!this.gate) { this.gate = new THREE.Mesh(dragonGate(), paint({ rough: 0.4 })); this.gate.frustumCulled = false; this.over.add(this.gate); } this.gate.visible = s === 5; const G = fallZ(5) + 2.1; this.gate.position.set(0, levelAt(G) - 0.2, -G); this.actors.lamps.build(s, MOODS[s].lamps > 0); if (s < 5) this.actors.lamps.build(s + 1, MOODS[s + 1].lamps > 0); this.built = s; }
   /** Forgets the last run. */
   reset(): void { this.school.clear(); this.actors.clear(); this.built = -99; this.snap = true; this.lean = 0; this.land.keep(-1, -1); for (const l of this.loops) { l.t = l.dur = 1; l.r.mesh.visible = false; } this.swirls.length = 0; }
   kick(n: number): void { this.shake = Math.min(1, Math.max(this.shake, n)); }
@@ -62,8 +63,8 @@ export class Stage {
     this.t += dt; this.frame++; U.uTime.value = this.t; const p = this.post.u; p.uFlash.value *= Math.exp(-dt * 2.6); p.uRed.value *= Math.exp(-dt * 4.2); this.shake *= Math.exp(-dt * 5);
     if (run && (run.phase === 'dragon' || run.phase === 'won')) { moodTo(SKY, ease(3, dt)); this.sky.update(run, dt, this.t, this.w / this.h); this.aim(0, 6.9, 0, 0, dt); this.sky.scene.add(this.fx.mesh); this.fx.step(dt, () => -99); U.uShadeOn.value = 0; this.finish(this.sky.scene, dt); return; }
     if (this.fx.mesh.parent !== this.over) this.over.add(this.fx.mesh);
-    if (run && !this.view) { if (this.built !== run.stage) this.build(run); moodTo(MOODS[run.stage], this.snap ? 1 : ease(1.6, dt)); this.follow(run, dt); this.school.update(run, dt, this.t, run.lead); this.actors.update(run.foes, run.cam, dt, this.t); this.actors.lotus.update(run.buds, run.cam, dt); this.lines(run, dt); }
-    else if (this.view) { const c = this.view(dt, this.cam, this.w / this.h); this.cx = c.x; this.cz = c.z; this.cy = levelAt(c.z); this.wake.mesh.visible = false; this.snap = true; for (const l of this.loops) l.r.mesh.visible = false; this.water.u.uNF.value.set(this.cam.near, this.cam.far); }
+    if (this.home && !run) { this.koi.begin(); this.garden.update(dt); this.koi.end(); this.actors.lotus.update([], 0, dt); this.cx = 0; this.cz = -13.4; this.cy = levelAt(-1); this.aim(0, this.cz, this.cy, 0, dt, HOME_W, HOME_T); this.wake.mesh.visible = false; for (const l of this.loops) l.r.mesh.visible = false; }
+    else if (run) { if (this.built !== run.stage) this.build(run); moodTo(MOODS[run.stage], this.snap ? 1 : ease(1.6, dt)); this.follow(run, dt); this.koi.begin(); if (this.home) this.garden.update(dt); this.school.update(run, dt, this.t, run.lead); this.koi.end(); this.actors.update(run.foes, run.cam, dt, this.t); this.actors.lotus.update(run.buds, run.cam, dt); this.lines(run, dt); }
     this.weather(dt); this.actors.lamps.update(this.cz - 7, dt, live.lamps, this.rip); this.fx.step(dt, levelAt); this.draw(dt); this.snap = false;
   }
   private weather(dt: number): void {
@@ -81,8 +82,16 @@ export class Stage {
     const asp = this.w / this.h, tall = VIEW_W / Math.min(asp, 1.15) / Math.sin(61 * RAD), want = run.cam + Math.min(9.2, tall * 0.5 - 2.6), F = fallZ(run.stage), leap = run.phase === 'leap', k = this.snap ? 1 : ease(leap ? 2.6 : 5, dt); this.lean += ((leap ? 1 : 0) - this.lean) * (this.snap ? 1 : ease(leap ? 3.4 : 2.4, dt));
     const top = run.phase === 'card'; this.cz += ((leap ? F - 1.6 : top ? F + 6 : want) - this.cz) * k; this.cx += ((leap ? run.lead.x * 0.2 : mid(this.cz) * 0.55 + run.lead.x * 0.07) - this.cx) * (this.snap ? 1 : ease(2.2, dt)); const lv = levelAt(top ? F + 1 : F - 1) + (leap ? FALL_H * 0.42 : 0); this.cy += (lv - this.cy) * (this.snap ? 1 : ease(3, dt)); this.aim(this.cx, this.cz, this.cy, smooth(this.lean), dt);
   }
-  private aim(x: number, z: number, y: number, lean: number, _dt: number): void {
-    const asp = this.w / this.h, tan = Math.tan((FOV / 2) * RAD), tilt = mix(61, 27, lean) * RAD, dist = mix(VIEW_W, 8.6, lean) / 2 / tan / Math.min(asp, 1.15), s = this.shake * 0.35, jx = Math.sin(this.t * 61) * s, jy = Math.sin(this.t * 47 + 1) * s; this.cam.position.set(x + jx, y + Math.sin(tilt) * dist + jy, -z + Math.cos(tilt) * dist); this.cam.lookAt(x + jx, y + jy, -z); this.cam.near = Math.max(1, dist - mix(17, 24, lean)); this.cam.far = dist + mix(24, 60, lean); this.cam.updateProjectionMatrix(); this.water.u.uNF.value.set(this.cam.near, this.cam.far);
+  /** Goes home. */
+  goHome(): void { this.reset(); this.home = 1; this.flying = 0; this.garden.show(true); if (this.garden.levels) this.garden.build(this.garden.levels); moodTo(this.garden.mood, 1); }
+  /** Leaves home: the camera goes with the school, up over the first fall. */
+  depart(run: Run, sec: number): void { this.reset(); this.home = 1; this.flying = sec; this.flyT = 0; this.build(run); }
+  /** Starts on the river at once. */
+  cut(): void { this.reset(); this.home = 0; this.flying = 0; this.garden.show(false); this.land.drop(-1); }
+  get aloft(): boolean { return this.flying > 0; }
+  private aim(x: number, z: number, y: number, lean: number, dt: number, width = 0, deg = 0): void {
+    if (this.flying > 0) { this.flyT += dt; const u = Math.min(1, this.flyT / this.flying), k = smooth(u), up = Math.sin(u * Math.PI) * 2.2; x = mix(0, x, k); z = mix(-13.4, z, k); y = mix(levelAt(-1), y, smooth(Math.max(0, (u - 0.18) / 0.6))) + up * 0.4; width = mix(HOME_W, VIEW_W, k); deg = mix(HOME_T, 61, k) - Math.sin(u * Math.PI) * 11; this.cx = x; this.cz = z; this.cy = y; if (u >= 1) { this.flying = 0; this.home = 0; this.garden.show(false); this.land.drop(-1); } }
+    const asp = this.w / this.h, tan = Math.tan((FOV / 2) * RAD), tilt = (deg || mix(61, 27, lean)) * RAD, dist = (width || mix(VIEW_W, 8.6, lean)) / 2 / tan / Math.min(asp, 1.15), s = this.shake * 0.35, jx = Math.sin(this.t * 61) * s, jy = Math.sin(this.t * 47 + 1) * s; this.cam.position.set(x + jx, y + Math.sin(tilt) * dist + jy, -z + Math.cos(tilt) * dist); this.cam.lookAt(x + jx, y + jy, -z); this.cam.near = Math.max(1, dist - mix(19, 24, lean)); this.cam.far = dist + mix(deg ? 40 : 24, 60, lean); this.cam.updateProjectionMatrix(); this.water.u.uNF.value.set(this.cam.near, this.cam.far);
   }
   private draw(dt: number): void {
     const gl = this.gl; this.rip.step(gl, dt, this.cx, this.cz);
