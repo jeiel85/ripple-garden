@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">리플 가든</string>
-    <string name="title_activity_main">리플 가든</string>
+    <string name="app_name">Ripple Garden</string>
+    <string name="title_activity_main">Ripple Garden</string>
     <string name="package_name">com.jeiel85.ripplegarden</string>
     <string name="custom_url_scheme">com.jeiel85.ripplegarden</string>
 </resources>
