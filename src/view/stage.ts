@@ -16,6 +16,10 @@ import { SKY, Sky } from './sky.ts';
 import { Water } from './water.ts';
 import { FALL_H, Paints, U, levelAt } from './wet.ts';
 
+/** The most points a picture is drawn with: more is lost on a tablet's screen, and heats it. */
+const MOST = 2.0e6;
+/** The river bed is painted smaller than the rest: moving water hides the difference. */
+const BED = 0.75;
 const HOME_W = 12.6, HOME_T = 53, FOV = 30, RAD = Math.PI / 180;
 const ease = (k: number, dt: number): number => 1 - Math.exp(-k * dt), smooth = (t: number): number => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); }, mix = (a: number, b: number, t: number): number => a + (b - a) * t;
 interface Loop { r: Ribbon; pts: number[]; t: number; dur: number; k: number; y: number }
@@ -40,8 +44,8 @@ export class Stage {
   }
   /** `squeeze` comes after the ceiling: on a sharp screen a smaller share of the uncapped size would still be the ceiling, and change nothing. */
   resize(w: number, h: number, dpr: number, squeeze = 1): void {
-    this.w = w; this.h = h; const d = Math.max(0.6, Math.min(dpr, [1, 1.5, 2][this.quality]) * squeeze), W = Math.max(2, Math.round(w * d)), H = Math.max(2, Math.round(h * d)); this.post.samples = [0, 2, 4][this.quality]; this.gl.setPixelRatio(1); this.gl.setSize(W, H, false); this.post.resize(W, H); this.rt?.depthTexture?.dispose(); this.rt?.dispose();
-    this.rt = new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: true, depthTexture: new THREE.DepthTexture(W, H, THREE.UnsignedIntType) }); this.water.u.tUnder.value = this.rt.texture; this.water.u.tDepth.value = this.rt.depthTexture; this.water.u.uPx.value.set(1 / W, 1 / H); this.cam.aspect = W / H;
+    this.w = w; this.h = h; const d = Math.max(0.6, Math.min(dpr, [1, 1.5, 2][this.quality], Math.sqrt(MOST / (w * h))) * squeeze), W = Math.max(2, Math.round(w * d)), H = Math.max(2, Math.round(h * d)); this.post.samples = [0, 2, dpr > 1.4 ? 2 : 4][this.quality]; this.gl.setPixelRatio(1); this.gl.setSize(W, H, false); this.post.resize(W, H); this.rt?.depthTexture?.dispose(); this.rt?.dispose();
+    const bw = Math.round(W * BED), bh = Math.round(H * BED); this.rt = new THREE.WebGLRenderTarget(bw, bh, { type: THREE.HalfFloatType, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: true, depthTexture: new THREE.DepthTexture(bw, bh, THREE.UnsignedIntType) }); this.water.u.tUnder.value = this.rt.texture; this.water.u.tDepth.value = this.rt.depthTexture; this.water.u.uPx.value.set(1 / W, 1 / H); this.cam.aspect = W / H;
   }
   build(run: Run): void { const s = run.stage; this.behind = true; this.land.keep(s - 1, s + 1); this.water.keep(s - 1, s + 1); if (!this.land.chunks.has(s) || !(this.land.chunks.get(s)!.live)) this.land.build(s, run as unknown as Reach); this.water.build(s); if (!this.land.chunks.has(s + 1)) this.land.build(s + 1, null); this.water.build(s + 1); this.gate.visible = s === 5; const G = fallZ(5) + 2.1; this.gate.position.set(0, levelAt(G) - 0.2, -G); this.actors.lamps.build(s, MOODS[s].lamps > 0); if (s < 5) this.actors.lamps.build(s + 1, MOODS[s + 1].lamps > 0); this.built = s; }
   /** Lays the reach after next while the cards are up, so that choosing one does not make the river stutter. */
@@ -106,7 +110,7 @@ export class Stage {
   private draw(dt: number): void {
     const gl = this.gl; this.rip.step(gl, dt, this.cx, this.cz);
     if (this.frame % 2 === 1 || this.snap) { const c = this.sunCam, s = U.uSun.value; c.position.set(this.cx + s.x * 34, this.cy + s.y * 34, -this.cz + s.z * 34); c.up.set(0, 0, -1); c.lookAt(this.cx, this.cy, -this.cz); c.updateMatrixWorld(); U.uShadeM.value.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse); gl.setRenderTarget(this.sun); gl.setClearColor(0xffffff, 1); gl.clear(); gl.render(this.land.casters, c); U.uShadeOn.value = 1; }
-    gl.setClearColor(0x000000, 1); this.under.add(this.land.group); gl.setRenderTarget(this.rt); gl.clear(); gl.render(this.under, this.cam); this.over.add(this.land.group); this.finish(this.over, dt);
+    gl.setClearColor(0x000000, 1); this.under.add(this.land.group); this.land.look(true); gl.setRenderTarget(this.rt); gl.clear(); gl.render(this.under, this.cam); this.land.look(false); this.over.add(this.land.group); this.finish(this.over, dt);
   }
   private finish(s: THREE.Scene, dt: number): void { const p = this.post.u; p.uTime.value = this.t; p.uBloom.value = live.bloom; p.uSat.value = live.sat; p.uWobble.value = 0; this.post.step(dt); this.post.render(s, this.cam); this.gl.info.reset(); }
   /** Where a river point lands on the screen, in css pixels. */

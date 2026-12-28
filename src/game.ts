@@ -20,7 +20,7 @@ const PENTA = [0, 2, 5, 7, 9, 12, 14, 17, 19, 21, 24, 26, 29], up = (i: number):
 /** Ties the rules, the picture, the sound and the menus together. */
 export class Game {
   readonly store: Store; readonly stage: Stage; readonly sound = new Sound(); run: Run | null = null; private ui: HTMLElement; private pages: Pages; private state: State = 'home'; private hud: Hud | null = null; private title: HTMLElement | null = null; private over: HTMLElement | null = null; /** The pause page has its own place: it can open over a sheet that must still be there afterwards. */ private menu: HTMLElement | null = null; /** An advert is up: the app is hidden, but the run is waiting for it and is not paused. */ private watching = false; paused = false; private sheetFor = '';
-  private acc = 0; private hold = 0; private slow = 0; private slowTo = 1; private last = 0; private clock = 0; private frames: number[] = []; private squeeze = 1; private endIn = 0; private drag = { on: false, px: 0, py: 0, mouse: false, mx: 0, my: 0, home: 0 }; private keys = new Set<string>(); private note = 0; private noteT = 0; private lesson = false; private told = new Set<string>(); private tipT = 0; private queue: { at: number; f: () => void }[] = []; pilot: ((r: Run) => void) | null = null;
+  private acc = 0; private drawn = 0; private hold = 0; private slow = 0; private slowTo = 1; private last = 0; private clock = 0; private frames: number[] = []; private squeeze = 1; private endIn = 0; private drag = { on: false, px: 0, py: 0, mouse: false, mx: 0, my: 0, home: 0 }; private keys = new Set<string>(); private note = 0; private noteT = 0; private lesson = false; private told = new Set<string>(); private tipT = 0; private queue: { at: number; f: () => void }[] = []; pilot: ((r: Run) => void) | null = null;
 
   constructor(ui: HTMLElement, canvas: HTMLCanvasElement) {
     this.ui = ui; this.store = new Store(navigator.language.startsWith('ko') ? 'ko' : 'en'); setLang(this.store.s.settings.lang); this.stage = new Stage(canvas);
@@ -34,7 +34,7 @@ export class Game {
 
   // ---- settings, size, input ------------------------------------------------------------------
   private settings(): void { const s = this.store.s.settings; this.sound.volumes(s.sound, s.music); this.stage.calm = s.calm; const low = ((navigator as { deviceMemory?: number }).deviceMemory ?? 8) <= 4, q = s.quality >= 0 ? s.quality : low ? 1 : 2; if (q !== this.stage.quality) { this.stage.quality = q; this.squeeze = 1; this.frames.length = 0; this.fit(); } }
-  private fit(): void { if (innerWidth && innerHeight) this.stage.resize(innerWidth, innerHeight, devicePixelRatio, this.squeeze); }
+  private fit(): void { if (innerWidth && innerHeight) this.stage.resize(innerWidth, innerHeight, devicePixelRatio, this.squeeze); this.drawn = 0; }
   private listen(): void {
     addEventListener('resize', () => this.fit()); for (const k of ['touchmove', 'gesturestart']) document.addEventListener(k, (e) => { if (!(e.target as HTMLElement).closest('.body')) e.preventDefault(); }, { passive: false }); addEventListener('contextmenu', (e) => e.preventDefault());
     document.addEventListener('visibilitychange', () => { if (document.hidden) { this.sound.sleep(true); if (this.state === 'play') this.pause(); } else { this.sound.sleep(false); this.last = performance.now(); } });
@@ -153,15 +153,16 @@ export class Game {
     const r = this.run, s = this.sound; if (this.state === 'home' || this.state === 'fly' || !r) { s.mix({ m_garden: 0.9, a_fall: 0.35, a_river: 0.4 }); return; } if (this.state === 'result') { s.mix({ m_garden: 0.7, a_river: 0.35 }); return; } if (r.phase === 'dragon' || r.phase === 'won') { s.mix({ m_sky: 1 }); return; }
     const near = Math.max(0, 1 - Math.max(0, fallZ(r.stage) - r.cam - 12) / 16), pool = r.phase === 'pool' || r.phase === 'leap'; s.mix({ m_river: r.phase === 'leap' ? 0.3 : 0.85, m_drums: pool ? 1 : r.stage >= 3 ? 0.75 : r.stage >= 1 ? 0.5 : 0.25, a_river: 0.5, a_fall: near * 0.9, a_rain: r.stage === 2 ? 0.8 : 0, a_night: r.stage === 4 ? 0.7 : 0 });
   }
+  /** Sixty pictures a second are enough: a 120 Hz screen gets every other one, and the phone stays cool. A picture that stands still is drawn ten times a second. */
   private frame(now: number): void {
-    requestAnimationFrame((x) => this.frame(x)); const raw = (now - this.last) / 1000, dt = Math.max(0.001, Math.min(0.05, raw)); this.last = now; if (document.hidden) return; const r = this.run, stop = this.paused || this.sheetFor === 'lost'; if (!stop) this.clock += dt; this.pace(raw); let sim = dt;
+    requestAnimationFrame((x) => this.frame(x)); if (now - this.last < 10.5) return; const raw = (now - this.last) / 1000, dt = Math.max(0.001, Math.min(0.05, raw)); this.last = now; if (document.hidden) return; const r = this.run, stop = this.paused || this.sheetFor === 'lost'; if (!stop) this.clock += dt; this.pace(raw); let sim = dt;
     if (this.queue.length && !stop) { const due = this.queue.filter((q) => q.at <= this.clock); if (due.length) { this.queue = this.queue.filter((q) => q.at > this.clock); for (const q of due) q.f(); } }
     if (this.state === 'fly' && !this.stage.aloft) this.begin();
     if (r && this.state === 'play' && !stop) {
       this.steer(r, dt); if (this.hold > 0) { this.hold -= dt; sim = dt * 0.05; } else if (this.slow > 0) { this.slow -= dt; sim = dt * this.slowTo; } this.acc += sim; let k = 0; while (this.acc >= DT && k++ < 6) { this.pilot?.(r); r.step(); this.acc -= DT; this.drain(); if (this.run !== r) return; } if (this.acc > DT) this.acc = 0;
       if (this.lesson) this.teach(r); this.hud?.update(r, dt); if (this.endIn > 0 && (this.endIn -= dt) <= 0) { if (r.phase === 'won') void this.finish(r); else if (r.phase === 'lost') this.gone(r); }
     }
-    this.mood(); this.stage.render(this.state === 'home' ? null : r, stop ? 0.0001 : sim);
+    this.mood(); if (stop && now - this.drawn < 100) return; this.drawn = now; this.stage.render(this.state === 'home' ? null : r, stop ? 0.0001 : sim);
   }
   private steer(r: Run, dt: number): void {
     const k = this.keys, vx = (k.has('arrowright') || k.has('d') ? 1 : 0) - (k.has('arrowleft') || k.has('a') ? 1 : 0), vz = (k.has('arrowup') || k.has('w') ? 1 : 0) - (k.has('arrowdown') || k.has('s') ? 1 : 0); if (vx || vz) { this.drag.mouse = false; const v = (11 * dt) / Math.hypot(vx, vz); r.aim.x = Math.max(-4.6, Math.min(4.6, r.aim.x + vx * v)); r.aim.z = Math.max(1.2, Math.min(14.2, r.aim.z + vz * v)); return; }
