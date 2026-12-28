@@ -1,0 +1,3 @@
+Version 2.0, made again from the start.
+It is now a game about leading a school of koi, closing rings with its wake, and climbing six falls to become a dragon.
+Progress from the earlier version does not carry over.
