@@ -24,7 +24,7 @@ export class Game {
 
   constructor(ui: HTMLElement, canvas: HTMLCanvasElement) {
     this.ui = ui; this.store = new Store(navigator.language.startsWith('ko') ? 'ko' : 'en'); setLang(this.store.s.settings.lang); this.stage = new Stage(canvas);
-    this.pages = new Pages(ui, { store: this.store, sound: this.sound, toast: (s) => this.toast(s), refresh: () => this.state === 'home' && this.drawTitle(), applySettings: () => this.settings(), bonus: () => this.bonus(), canBonus: () => this.canBonus(), buy: (id) => this.buy(id), restore: () => this.restore(), placed: (id, b) => this.placed(id, b) });
+    this.pages = new Pages(ui, { store: this.store, sound: this.sound, toast: (s) => this.toast(s), refresh: () => this.state === 'home' && this.drawTitle(), applySettings: () => this.settings(), bonus: () => this.bonus(), canBonus: () => this.canBonus(), buy: (id) => this.buy(id), restore: () => this.restore(), placed: (id, b) => this.placed(id, b), fed: () => { this.restock(); buzz(this.store.s.settings.haptic, [10, 20, 26]); } });
   }
   async start(): Promise<void> {
     const mark = h('div.splash', null, h('b', null, 'EL Studio')); this.ui.append(mark); const t0 = performance.now(); this.listen(); this.settings(); await Promise.all([this.stage.load(), document.fonts.load('800 20px Hahmlet', '리플')]); this.fit(); this.home(); this.stage.render(null, 0.016);
@@ -62,14 +62,14 @@ export class Game {
     const el = h('div.title', null, h('div.top', null, money('coin', n(s.coins)), money('pearl', n(s.pearls)), h('span.sp'), button('g', icon('gear'), () => this.pages.show('settings'), { 'aria-label': t('settings') })), h('div.name', { html: LOGO(!ko()) }), h('div.low', null,
       found >= 20 ? h('div.found', null, t('found'), money('coin', n(found)), this.canBonus() ? button('buy.gold', [icon(s.noAds ? 'check' : 'ad'), t('twice')], async () => { if (await this.bonus()) take(true); }) : null, button('buy', t('gather'), () => take(false))) : null,
       s.runs > 0 ? h('div.gate', null, button('g', icon('left'), () => step(-1), { disabled: s.gate <= 1, 'aria-label': 'gate -' }), h('div.mid', null, h('b', null, t('gate', s.gate)), h('small', null, s.gate > 1 ? t('gateDo', Math.round((s.gate - 1) * GATE_NEED * 100), Math.round((s.gate - 1) * GATE_PAY * 100)) : t('gate1')), s.gate === s.gateMax && s.gate < GATES && s.gate > 1 ? h('small', { style: 'display:block' }, t('gateNext', s.gate + 1)) : null), button('g', icon(s.gate < s.gateMax || s.gate >= GATES ? 'right' : 'lock'), () => step(1), { disabled: s.gate >= s.gateMax, 'aria-label': 'gate +' })) : null,
-      button('cta', t('go'), () => this.go()), h('div.tabs', null, tab('garden', s.runs > 0 && this.store.canBuild()), tab('koi'), tab('jobs'), earns ? tab('shop') : null)));
+      button('cta', t('go'), () => this.go()), h('div.tabs', null, tab('garden', s.runs > 0 && this.store.canBuild()), tab('koi', this.store.canFeed()), tab('jobs'), earns ? tab('shop') : null)));
     if (old) { el.style.animation = 'none'; const ring = el.querySelector('.ring path') as SVGElement | null; if (ring) ring.style.cssText = 'animation:none;stroke-dashoffset:0'; old.replaceWith(el); } else this.ui.append(el); this.title = el;
   }
 
   // ---- a run ----------------------------------------------------------------------------------
   go(): void {
     if (this.state === 'fly' || this.state === 'play') return; const s = this.store.s, from = this.state; this.over?.remove(); this.over = null; const old = this.title; this.title = null; old?.classList.add('gone'); setTimeout(() => old?.remove(), 330); this.hud?.el.remove(); this.hud = null; this.lesson = !s.taught; this.told.clear(); this.queue.length = 0;
-    this.run = new Run((Math.random() * 2 ** 31) | 0, s.gate, perks(s.garden), this.lesson); this.run.events.length = 0; this.state = 'fly'; this.paused = false; this.acc = this.hold = this.slow = 0; this.slowTo = 1; this.endIn = 0; this.note = 0; this.stage.low = 0; this.stage.focus = null; if (from === 'home') this.stage.depart(this.run, 2.1); else this.stage.cut(); this.sound.play('go'); buzz(s.settings.haptic, 20);
+    this.run = new Run((Math.random() * 2 ** 31) | 0, s.gate, perks(s.garden, this.store.grown()), this.lesson); this.run.events.length = 0; this.state = 'fly'; this.paused = false; this.acc = this.hold = this.slow = 0; this.slowTo = 1; this.endIn = 0; this.note = 0; this.stage.low = 0; this.stage.focus = null; if (from === 'home') this.stage.depart(this.run, 2.1); else this.stage.cut(); this.sound.play('go'); buzz(s.settings.haptic, 20);
   }
   private begin(): void { this.state = 'play'; this.hud = new Hud(this.stage, { pause: () => this.pause() }); this.ui.append(this.hud.el); this.hud.reach(0); this.drag.on = false; this.last = performance.now(); }
   private pause(): void {

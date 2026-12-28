@@ -17,4 +17,7 @@ export type Levels = Record<PieceId, number>;
 export const bare = (): Levels => ({ wheel: 0, lantern: 0, bridge: 0, cherry: 0, cairn: 0, lotus: 0, pavilion: 0, basin: 0 });
 /** The price of the next level, or 0 when it is finished. */
 export const price = (id: PieceId, lv: number): number => { const p = PIECE.get(id)!; return lv >= p.max ? 0 : Math.round((p.cost * p.grow ** lv) / 10) * 10; };
-export const perks = (l: Levels): Perk => { const p = noPerk(); for (const d of PIECES) if (l[d.id]) d.add(p, l[d.id]); return p; };
+/** Koi brought home can be fed: they grow in the pond, dig up more, and every level adds a little to all coins. */
+export const GROWN = 5, GROWN_PAY = 0.01, GROWN_YIELD = 0.4;
+export const feed = (rank: number, lv: number): number => (lv >= GROWN ? 0 : Math.round(([0, 180, 360, 700, 1400][rank] * 1.75 ** lv) / 10) * 10);
+export const perks = (l: Levels, grown = 0): Perk => { const p = noPerk(); p.coin += grown * GROWN_PAY; for (const d of PIECES) if (l[d.id]) d.add(p, l[d.id]); return p; };

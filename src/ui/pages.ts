@@ -1,6 +1,6 @@
 import type { Sound } from '../audio/sound.ts';
 import { ko, n, name, setLang, t, type Key } from '../i18n.ts';
-import { PIECES, price, type PieceId } from '../meta/garden.ts';
+import { GROWN, PIECES, price, type PieceId } from '../meta/garden.ts';
 import type { Job } from '../meta/jobs.ts';
 import type { Lang, Store } from '../meta/save.ts';
 import { PEARLS, PRODUCTS, adverts, earns, shop } from '../platform/native.ts';
@@ -8,7 +8,7 @@ import { KOI, KOI_BY } from '../sim/koi.ts';
 import { STAGE } from '../sim/river.ts';
 import { button, h, icon, koiImg, money } from './kit.ts';
 
-export interface PageHost { store: Store; sound: Sound; toast(s: string): void; refresh(): void; applySettings(): void; bonus(): Promise<boolean>; canBonus(): boolean; buy(id: string): Promise<void>; restore(): Promise<void>; placed(id: PieceId | null, bought: boolean): void }
+export interface PageHost { store: Store; sound: Sound; toast(s: string): void; refresh(): void; applySettings(): void; bonus(): Promise<boolean>; canBonus(): boolean; buy(id: string): Promise<void>; restore(): Promise<void>; placed(id: PieceId | null, bought: boolean): void; fed(): void }
 export type PageId = 'garden' | 'koi' | 'jobs' | 'shop' | 'settings' | 'how' | 'credits' | 'privacy';
 export function jobText(j: Job): string { if (j.id.startsWith('k:')) return t('j_k', name(KOI[KOI_BY.get(j.id.slice(2)) ?? 0])); return t(`j_${j.id}` as Key, n(j.goal)); }
 
@@ -39,10 +39,16 @@ export class Pages {
   }
   private koi(): void {
     const { store } = this.host, got = KOI.filter((k) => store.s.koi[k.id]).length;
-    this.sheet(t('koi'), h('b.cnt', null, t('count', got, KOI.length)), (b) => b.append(h('p.note', null, t('how2')), h('div.plates', null, KOI.map((k) => { const c = store.s.koi[k.id] ?? 0; return button(`plate1.r${k.rank}`, [koiImg(k.id, !c), h('b', null, c ? name(k) : '???')], () => this.plate(k.id)); }))));
+    const album = this.sheet(t('koi'), h('b.cnt', null, t('count', got, KOI.length)), (b) => b.append(h('p.note', null, t('how2')), h('div.plates', null, KOI.map((k) => { const c = store.s.koi[k.id] ?? 0; return button(`plate1.r${k.rank}${store.feedPrice(k.id) && store.s.coins >= store.feedPrice(k.id) ? '.dot' : ''}`, [koiImg(k.id, !c), h('b', null, c ? name(k) : '???'), c ? this.pips(store.s.grown[k.id] ?? 0, GROWN) : null], () => this.plate(k.id, album.again)); }))));
   }
-  private plate(id: string): void {
-    const k = KOI[KOI_BY.get(id)!], c = this.host.store.s.koi[id] ?? 0; this.host.sound.play('tap'); this.sheet(c ? name(k) : '???', h('span'), (b) => b.append(h(`div.plate.r${k.rank}`, null, koiImg(id, !c)), h('dl.facts', null, ([[t('rank'), '◆'.repeat(k.rank) + '◇'.repeat(4 - k.rank)], [c ? t('home', n(c)) : t('unknown'), c ? t('brings', [0, 5, 9, 16, 28][k.rank]) : ''], [t('from', name(STAGE[k.from])), '']] as const).flatMap(([a, v]) => [h('dt', null, a), h('dd', null, v)]))));
+  private pips(n: number, max: number): HTMLElement { return h('span.lv', null, Array.from({ length: max }, (_, i) => h(`i${i < n ? '.on' : ''}`))); }
+  private plate(id: string, done: () => void): void {
+    const k = KOI[KOI_BY.get(id)!], { store, sound, toast, fed } = this.host, c = store.s.koi[id] ?? 0; sound.play('tap');
+    const p = this.sheet(c ? name(k) : '???', c ? null : h('span'), (b) => {
+      const lv = store.s.grown[id] ?? 0, cost = store.feedPrice(id), img = koiImg(id, !c); img.style.transform = `scale(${(0.72 + lv * 0.056).toFixed(3)})`;
+      b.append(h(`div.plate.r${k.rank}`, null, img), h('dl.facts', null, ([[t('rank'), '◆'.repeat(k.rank) + '◇'.repeat(4 - k.rank)], c ? [t('home', n(c)), t('brings', n(store.yieldOf(id)))] : [t('unknown'), ''], [t('from', name(STAGE[k.from])), '']] as const).flatMap(([x, v]) => [h('dt', null, x), h('dd', null, v)])));
+      if (c) b.append(h('div.row', null, h('div.tx', null, h('b', null, t('feed')), h('small', null, cost ? t('feedDo', n(store.yieldOf(id)), n(store.yieldOf(id, lv + 1))) : t('grown')), this.pips(lv, GROWN)), cost ? button(`buy${store.s.coins < cost ? '.no' : '.gold'}`, money('coin', n(cost)), () => { if (store.feed(id)) { sound.play('place'); fed(); p.again(); } else { sound.play('deny'); toast(t('noCoin')); } }, { 'aria-label': `${t('feed')} ${n(cost)}` }) : h('span.buy.no', null, icon('check'))));
+    }, { gone: done });
   }
   private jobs(): void { this.sheet(t('jobs'), null, (b) => { for (const j of this.host.store.s.jobs) b.append(h('div.row', null, h('div.tx', null, h('b', null, jobText(j)), h('div.meter', null, h('i', { style: `width:${Math.min(100, (j.now / j.goal) * 100)}%` })), h('small', null, h('em', null, n(j.now)), ` / ${n(j.goal)}`)), money('pearl', `+${j.pay}`))); }); }
   private shop(): void {
