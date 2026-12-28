@@ -27,7 +27,7 @@ function next(s: Save, not: string[]): Job {
 }
 /** Adds one run to the jobs, pays the finished ones and replaces them. Returns the finished jobs. */
 export function progressJobs(s: Save, run: Run): Job[] {
-  const done: Job[] = [];
-  s.jobs = s.jobs.map((j) => { const k = KINDS.find((x) => x.id === j.id); if (!k) return next(s, s.jobs.map((x) => x.id)); const v = k.read(run); j.now = Math.min(j.goal, k.sum ? j.now + v : Math.max(j.now, v)); if (j.now < j.goal) return j; done.push({ ...j }); s.pearls += j.pay; return next(s, s.jobs.map((x) => x.id)); });
+  const done: Job[] = [], not = s.jobs.map((x) => x.id), fresh = (): Job => { const j = next(s, not); not.push(j.id); return j; };
+  s.jobs = s.jobs.map((j) => { const k = KINDS.find((x) => x.id === j.id); if (!k) return fresh(); const v = k.read(run); j.now = Math.min(j.goal, k.sum ? j.now + v : Math.max(j.now, v)); if (j.now < j.goal) return j; done.push({ ...j }); s.pearls += j.pay; return fresh(); });
   return done;
 }
