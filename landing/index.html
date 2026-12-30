@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>리플 가든 · 물결로 원을 그려 잉어 떼를 모으고 폭포를 넘어 용이 되는 게임</title>
+<meta name="description" content="물결로 원을 그려 잉어 떼를 모으고 폭포를 넘어 용이 되는 게임">
+<link rel="canonical" href="https://jeiel85.github.io/ripple-garden/">
+<link rel="icon" href="icon.webp">
+<meta property="og:type" content="website">
+<meta property="og:title" content="리플 가든">
+<meta property="og:description" content="물결로 원을 그려 잉어 떼를 모으고 폭포를 넘어 용이 되는 게임">
+<meta property="og:url" content="https://jeiel85.github.io/ripple-garden/">
+<meta property="og:image" content="https://jeiel85.github.io/ripple-garden/hero.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#1d1230">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+:root{color-scheme:dark;--key:#1d1230;--on:#fdf6e3;--bg:#06191a;--ink:#f6f2e7;--card:#0f2c2c;--acc:#f0bd58}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.7 "Pretendard Variable",Pretendard,"Malgun Gothic",sans-serif;word-break:keep-all;overflow-wrap:break-word;overflow-x:clip}
+h1,h2{font-family:"Black Han Sans","Pretendard Variable",Pretendard,"Malgun Gothic",sans-serif;font-weight:400;line-height:1.15;margin:0;text-wrap:balance}
+header,section,footer{padding:clamp(40px,6vw,84px) max(6vw,20px)}
+header>div,section>div,footer>div{max-width:1120px;margin:auto}
+header{background:var(--key);color:var(--on)}
+h1{font-size:clamp(38px,6.6vw,92px)}
+.en{margin:12px 0 20px;font-size:19px;font-weight:600}
+.lead{font-size:clamp(17px,1.7vw,20px);max-width:33em;margin:0 0 28px}
+.cap{font-size:14px;margin:10px 0 0}
+nav a{display:inline-block;padding:12px 22px;margin:0 8px 8px 0;border:2px solid var(--on);border-radius:10px;color:var(--on);text-decoration:none;font-weight:700}
+nav .go{background:var(--on);color:#111}
+a:focus-visible{outline:3px solid currentColor;outline-offset:3px}
+img,svg{display:block;max-width:100%;height:auto}
+header{background:linear-gradient(90deg,#1d1230 38%,rgba(29,18,48,.35) 62%,rgba(29,18,48,0)),url("hero.jpg") right center/auto 100% no-repeat var(--key);min-height:min(76vh,680px);display:grid;align-items:center}header>div{width:100%}
+
+
+h2{font-size:clamp(27px,3.4vw,40px);margin-bottom:26px}
+.shot{padding-bottom:0}.shot>div{overflow-x:auto}.shot img{width:100%;min-width:820px;border-radius:14px}
+.gal{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}figure{margin:0}.gal img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:12px}figcaption{margin-top:10px}
+.qr{display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:clamp(24px,5vw,64px);align-items:center}.qr img{width:100%;background:#fff;image-rendering:pixelated}
+ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+li{background:var(--card);border-radius:14px;padding:22px 24px}li p{margin:0}h3{margin:0 0 6px;font-size:19px;color:var(--acc)}
+.note{margin:26px 0 0;font-size:15.5px;max-width:46em}.note a{color:inherit}
+footer{border-top:1px solid color-mix(in srgb,var(--ink) 22%,transparent)}footer a{color:inherit}
+dl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px;margin:0 0 30px}dt{font-size:14px;opacity:.8}dd{margin:2px 0 0;font-weight:700}
+footer p{margin:0;display:flex;flex-wrap:wrap;gap:8px 22px}
+@media(max-width:760px){header>div,.gal,.qr,ul{grid-template-columns:minmax(0,1fr)!important}dl{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<header><div><div class="t"><h1>리플 가든</h1><p class="en">Ripple Garden</p><p class="lead">손가락으로 잉어 떼를 이끌어 물결로 원을 그리고, 떼를 불려 여섯 폭포를 넘어 용이 됩니다. 한 판은 1분 반에서 3분, 데려온 잉어는 정원에 남습니다.</p><nav><a class="go" href="https://github.com/jeiel85/ripple-garden">GitHub에서 소스 보기</a></nav></div></div></header>
+<main>
+<section class="shot"><div><img src="screens.jpg" width="2780" height="960" alt="리플 가든 게임 화면 다섯 장"></div></section><section><div><h2>이렇게 놉니다</h2><ul><li><h3>원을 닫습니다</h3><p>끌면 떼가 따라오고, 지나온 물결과 만나 원이 닫히면 그 안의 물고기가 모두 합류합니다. 연꽃이 피고 적은 물러납니다.</p></li><li><h3>폭포를 넘습니다</h3><p>폭포마다 필요한 수가 있습니다. 앞 웅덩이에서 원을 세 번 그리면 가장 높이 뜁니다.</p></li><li><h3>카드를 고릅니다</h3><p>폭포를 넘을 때마다 하나를 고릅니다. 여섯째 폭포를 넘으면 용이 되어 별을 모읍니다.</p></li><li><h3>정원이 남습니다</h3><p>이름난 잉어 18종은 원으로만 잡힙니다. 번 금전으로 정원을 놓고 잉어를 키우면 다음 판이 세집니다.</p></li></ul></div></section>
+</main>
+<footer><div>
+<dl><div><dt>종류</dt><dd>아케이드 게임</dd></div><div><dt>기기</dt><dd>Android</dd></div><div><dt>상태</dt><dd>Google Play 비공개 테스트 준비 중</dd></div><div><dt>만든 방법</dt><dd>TypeScript, three.js, Capacitor</dd></div></dl>
+<p><a href="https://github.com/jeiel85/ripple-garden">소스 저장소</a><a href="privacy.html">개인정보처리방침</a><a href="https://jeiel85.github.io/ko/">EL Studio의 다른 프로젝트</a></p>
+</div></footer>
+</body>
+</html>

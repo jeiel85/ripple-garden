@@ -1,10 +1,10 @@
-# Publishes the privacy policy and nothing else: the store listing needs a public address for it. The game itself is not put on the web.
-name: privacy page
+# Publishes the landing page and the privacy policy, whose public address the store listing needs. The game itself is not put on the web.
+name: landing and privacy pages
 
 on:
   push:
     branches: [main]
-    paths: [public/privacy.html, .github/workflows/pages.yml]
+    paths: ['landing/**', public/privacy.html, .github/workflows/pages.yml]
   workflow_dispatch:
 
 permissions:
@@ -25,7 +25,7 @@ jobs:
       url: ${{ steps.deploy.outputs.page_url }}privacy.html
     steps:
       - uses: actions/checkout@v4
-      - run: mkdir site && cp public/privacy.html site/
+      - run: mkdir site && cp -r landing/. site/ && cp public/privacy.html site/
       - uses: actions/upload-pages-artifact@v3
         with: { path: site }
       - id: deploy

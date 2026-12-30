@@ -1,6 +1,14 @@
-# 리플 가든 (Ripple Garden)
+# 리플 가든 (Ripple Garden) — 잉어 떼를 이끄는 물결 아케이드
+
+![리플 가든](store/feature-ko.png)
 
 손가락으로 잉어 떼를 이끌어 물결로 원을 그리고, 떼를 불려 여섯 폭포를 넘어 용이 되는 게임. 한 판은 1분 반~3분, 데려온 잉어는 정원에 남는다.
+
+**[소개 페이지](https://jeiel85.github.io/ripple-garden/)** · [개인정보처리방침](https://jeiel85.github.io/ripple-garden/privacy.html)
+
+| 장르 | 기기 | 기술 | 상태 |
+|---|---|---|---|
+| 아케이드 | Android | TypeScript · three.js · Capacitor | Google Play 비공개 테스트 준비 중 |
 
 - 끌면 떼가 따라오고, 지나온 물결과 만나 **원이 닫히면** 그 안의 물고기가 모두 합류하고 연꽃이 피고 적은 물러난다.
 - 폭포마다 필요한 수가 있다. 앞 웅덩이에서 원을 세 번 그리면 가장 높이 뛴다.

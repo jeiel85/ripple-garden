@@ -7,7 +7,7 @@
 - [x] 광고·결제 없이 낸다(2026-12-28 사용자 결정, D-040 그대로). 빌드는 `plain`, 아래 글과 신고 내용도 그 기준이다. 나중에 켜면 "켜면 바꿀 곳"을 함께 고친다.
 - [x] Play Console(EL Studio)에 `com.jeiel85.ripplegarden` 앱이 **없다**(2026-12-28 확인: 콘솔 검색 0건, API도 Package not found). 새로 만들어야 한다.
 - [x] 새 앱 자리: 2027-01-04 10:00 예약에서 미끼·때 빼고 광내고·눈썰매·알까기·장단 다음, 맨 뒤(2026-12-28 사용자 결정). 앱 만들기부터 비공개 테스트 제출까지 하고, 주간 한도에 걸리면 멈춘다.
-- [x] 개인정보처리방침 주소: `https://jeiel85.github.io/ripple-garden/privacy.html`. `.github/workflows/pages.yml`이 `public/privacy.html` 하나만 내보낸다. 게임은 웹에 올리지 않는다.
+- [x] 개인정보처리방침 주소: `https://jeiel85.github.io/ripple-garden/privacy.html`. `.github/workflows/pages.yml`이 소개 페이지(`landing/`)와 `public/privacy.html`만 내보낸다. 게임은 웹에 올리지 않는다.
 - [x] 올릴 트랙: 비공개 테스트(`alpha`). 정식 출시는 정하지 않았고, 게임제작업 등록을 마쳤는지 먼저 확인한다.
 
 ## 순서
